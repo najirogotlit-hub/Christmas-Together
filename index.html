@@ -1715,19 +1715,36 @@ const Tree = (() => {
     float core=smoothstep(.3,.14,d), halo=pow(1.-d,3.2)*.42;
     vec3 c=vC*(core*.95+halo*1.05)+vec3(.42,.34,.14)*core; o=vec4(c, clamp(core+halo,0.,1.)*.42); }`);
   const picProg = program(`
-  layout(location=0) in vec3 aP; uniform mat4 uVP, uModel, uM; uniform vec3 uV, uForce; out vec3 vL; out vec3 vN;
+  layout(location=0) in vec3 aP; uniform mat4 uVP, uModel, uM; uniform vec3 uV, uForce; out vec3 vL; out vec3 vN; out vec3 vW;
   vec3 bend(vec3 p){ float h=clamp((p.y-.5)/4.5,0.,1.); return vec3(p.z,0.,-p.x)*uForce.x*(.35+h); }
   vec3 swing(vec3 p, vec3 q){ float r=max(length(p.xz),.001); vec3 u=vec3(p.z,0.,-p.x)/r, w=vec3(p.x,0.,p.z)/r, d=q-p;
     float s=uForce.y*(1.+.2*sin(p.x*7.+p.z*5.)), c=uForce.z; float a=dot(d,u), b=dot(d,w), y=d.y;
     float a1=a*cos(s)-y*sin(s), y1=a*sin(s)+y*cos(s); float b1=b*cos(c)-y1*sin(c), y2=b*sin(c)+y1*cos(c);
     return p+u*a1+w*b1+vec3(0.,y2,0.); }
-  void main(){ vec3 l=(uM*vec4(vec3(0.,-.12,0.)+aP*.695,1.)).xyz; l=swing(uV,l)+bend(uV); vL=aP; vN=mat3(uModel)*mat3(uM)*aP; gl_Position=uVP*uModel*vec4(l,1.); }`, `
-  in vec3 vL, vN; uniform sampler2D uTex; out vec4 o;
-  void main(){ float r=length(vL.xy); if(vL.z<0.||r>.9) discard; vec3 n=normalize(vN);
-    float light=.62+.4*max(dot(n,normalize(vec3(-.4,.6,.7))),0.);
-    vec3 c = r>.83 ? vec3(.93,.74,.34) : texture(uTex, vec2(.5+vL.x/1.66, .5-vL.y/1.66)).rgb;
-    c = c*light + vec3(1.)*pow(max(dot(n,normalize(vec3(-.35,.5,.8))),0.),40.)*.5;
-    o=vec4(c,1.); }`);
+  void main(){ vec3 l=(uM*vec4(vec3(0.,-.12,0.)+aP*.695,1.)).xyz; l=swing(uV,l)+bend(uV); vL=aP; vN=mat3(uModel)*mat3(uM)*aP; vec4 w=uModel*vec4(l,1.); vW=w.xyz; gl_Position=uVP*w; }`, `
+  in vec3 vL, vN, vW; uniform sampler2D uTex; uniform vec3 uEye; out vec4 o;
+  // what a glass bauble mirrors in this room: dark floor, warm walls, a cool window, a lamp and tree lights
+  vec3 room(vec3 d){
+    vec3 c=mix(vec3(.10,.05,.03), vec3(.42,.27,.20), smoothstep(-.6,.05,d.y)); c=mix(c, vec3(.55,.66,.90), smoothstep(.15,.9,d.y));
+    vec2 w=vec2(d.x+.52, d.y-.42);                                   // window with its cross bars
+    float pane=smoothstep(.23,.17,abs(w.x))*smoothstep(.28,.22,abs(w.y))*step(0.,d.z);
+    c+=vec3(.95,.98,1.)*pane*smoothstep(.008,.03,abs(w.x))*smoothstep(.008,.03,abs(w.y));
+    c+=vec3(1.,.72,.38)*pow(max(dot(d,normalize(vec3(.75,-.15,.55))),0.),60.)*1.4;
+    for(int i=0;i<5;i++){ float k=float(i); vec3 l=normalize(vec3(-.7+k*.35, -.5+.12*sin(k*2.3), .55)); c+=vec3(1.,.82,.45)*pow(max(dot(d,l),0.),900.)*1.6; }
+    return c; }
+  void main(){ float r=length(vL.xy); if(vL.z<0.||r>.9) discard;
+    vec3 n=normalize(vN), v=normalize(uEye-vW), rf=reflect(-v,n);
+    float facing=clamp(dot(n,v),0.,1.), fres=.04+.96*pow(1.-facing,4.);
+    vec2 q=vL.xy/.83; q*=.88+.12*dot(q,q);                            // the curve of the glass magnifies the middle
+    vec3 pic=texture(uTex, vec2(.5+q.x*.5, .5-q.y*.5), -.6).rgb;
+    pic*=.9+.14*max(dot(n,normalize(vec3(-.4,.6,.7))),0.);
+    pic*=1.-.28*smoothstep(.55,1.,length(q));                          // the picture sinks away toward the edge
+    vec3 env=room(rf);
+    vec3 c=mix(pic, env, clamp(fres*.9,0.,.75)) + env*.13*(1.-fres);
+    if(r>.83){ float t=(r-.83)/.07; c=mix(vec3(.55,.36,.10), vec3(1.,.84,.45), sin(t*3.14159))+env*.35; }   // rounded gold bezel
+    float key=max(dot(rf,normalize(vec3(-.38,.52,.76))),0.);
+    c+=vec3(1.)*(pow(key,260.)*.9+pow(key,28.)*.14);
+    o=vec4(min(c,vec3(1.)),1.); }`);
   const textures = new Map(); let pics = [];
   const textureOf = url => { if (textures.has(url)) return textures.get(url); const entry = { tex: null }; textures.set(url, entry);
     const img = new Image(); img.onload = () => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img); gl.generateMipmap(gl.TEXTURE_2D); entry.tex = t; dirty = true; kick(); }; img.src = url; return entry; };
@@ -2194,7 +2211,7 @@ const Tree = (() => {
         gl.uniform1i(mesh.u('uMode'), b.mode); gl.bindVertexArray(b.vao); gl.drawArraysInstanced(gl.TRIANGLES, 0, b.verts, b.count);
       }
     }
-    if (pics.length) { gl.useProgram(picProg.p); gl.uniformMatrix4fv(picProg.u('uVP'), false, vp); gl.uniformMatrix4fv(picProg.u('uModel'), false, model); gl.uniform3fv(picProg.u('uForce'), force); gl.bindVertexArray(wishFace.vao);
+    if (pics.length) { gl.useProgram(picProg.p); gl.uniformMatrix4fv(picProg.u('uVP'), false, vp); gl.uniformMatrix4fv(picProg.u('uModel'), false, model); gl.uniform3fv(picProg.u('uForce'), force); gl.uniform3fv(picProg.u('uEye'), eye); gl.bindVertexArray(wishFace.vao);
       for (const q of pics) { if (!q.t.tex) continue; gl.bindTexture(gl.TEXTURE_2D, q.t.tex); gl.uniformMatrix4fv(picProg.u('uM'), false, q.m); gl.uniform3fv(picProg.u('uV'), q.v); gl.drawArrays(gl.TRIANGLES, 0, wishFace.verts); } }
     gl.depthMask(false);
     gl.useProgram(spark.p); gl.uniformMatrix4fv(spark.u('uVP'), false, vp); gl.uniformMatrix4fv(spark.u('uModel'), false, IDENT); gl.uniform1f(spark.u('uH'), H); gl.uniform1f(spark.u('uT'), t); gl.uniform1f(spark.u('uGain'), flash);
@@ -2959,7 +2976,7 @@ function renderLive() {
   $('livePanel').classList.toggle('owner', owner);
   // count this visitor once; someone with view-only access simply is not counted
   if (db && ready && !counted) { counted = true; if (!data.people[me]) write('people/' + me, { at: Date.now() }).catch(() => {}); }
-  $('memberList').replaceChildren(...decorators.map(([id, m]) => line(m.name + (id === me ? ' (คุณ)' : ''), `🎄 ${m.n}`)));
+  $('memberList').replaceChildren(...decorators.map(([id, m]) => { const li = line(m.name + (id === me ? ' (คุณ)' : ''), `🎄 ${m.n}  ดู ›`); li.dataset.uid = id; li.tabIndex = 0; li.setAttribute('role', 'button'); li.style.cursor = 'pointer'; return li; }));
   $('feed').replaceChildren(...(owner ? events : []).slice(0, 8).map(e => line(e.text, ago(e.at))));
   $('liveTime').textContent = (demo() ? 'โหมดทดลอง · ' : '🟢 เรียลไทม์ · ') + 'อัปเดตล่าสุด ' + new Date(updatedAt).toLocaleTimeString(LOCALE);
   if (mode !== 'loading' && (!db || ready)) {
@@ -2972,6 +2989,21 @@ setInterval(renderLive, 30000);
 Countdown.mount();
 Music.mount({ save: music => { const body = { ...draw, music }; draw = body; Music.update(music, host); render(); return write('draw/main', body); } });
 setInterval(() => Music.update(draw?.music, owner || demo()), 700);
+// tapping a name goes to that person's ornament; tapping again moves on to their next one.
+// Delegated, because the people page shows a copy of this list.
+const visited = new Map();
+function visit(uid) {
+  const theirs = all.filter(w => w.uid === uid), hung = theirs.filter(w => onTree.some(x => x.uid === uid && x.id === w.id)), list = hung.length ? hung : theirs;
+  if (!list.length) return;
+  const n = visited.has(uid) ? (visited.get(uid) + 1) % list.length : 0; visited.set(uid, n);
+  const page = $('folkPage'); if (page) page.hidden = true;
+  $('livePanel').hidden = true; $('liveBtn').ariaExpanded = 'false';
+  if (document.body.dataset.view !== 'tree') { location.hash = 'tree'; route(); }
+  show(list[n]);
+}
+const personRow = e => e.target.closest?.('#memberList li[data-uid], #folkPage li[data-uid]');
+addEventListener('click', e => { const li = personRow(e); if (li) visit(li.dataset.uid); });
+addEventListener('keydown', e => { const li = personRow(e); if (li && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); visit(li.dataset.uid); } });
 $('liveBtn').onclick = () => { $('livePanel').hidden = !$('livePanel').hidden; $('liveBtn').ariaExpanded = String(!$('livePanel').hidden); };
 $('shake').onclick = () => { Tree.turn(Math.random() < .5 ? -1.6 : 1.6); for (let i = 0; i < 4; i++) FX.burst(innerWidth * (.2 + Math.random() * .6), innerHeight * (.15 + Math.random() * .35), ['#ffffff', '#cfe6ff', '#ffd36b'], 34, 200, i * .12); toast(BLESS[blessing++ % BLESS.length]); };
 $('goMe').onclick = () => { location.hash = 'me'; route(); };
