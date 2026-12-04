@@ -282,7 +282,7 @@ ${R} #closer>button::after{content:"+";font:300 2.3rem/1 system-ui,sans-serif}`;
   document.head.append(css);
 
   const brand = $('brandTitle'); if (brand) brand.textContent = 'Christmas Together';
-  $('countdown')?.prepend(node('span', { className: 'cdName', textContent: 'Pine of Shared Joy' }));
+  $('countdown')?.prepend(node('span', { className: 'cdName', textContent: 'Christmas Together' }));
 
   const live = $('liveBtn'), card = $('closer');
   if (live) document.body.append(live);

@@ -2,7 +2,8 @@
 <html lang="th">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>ใต้ต้นสนเช้าหิมะ 3D</title>
+<title>Christmas Together</title>
+<meta property="og:title" content="Christmas Together">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600&family=Mali:wght@400&display=swap">
 <style>
 .scene3d{width:220px;height:230px;perspective:600px;display:grid;place-items:center}
@@ -661,7 +662,7 @@ html body #boot.day::after{border-color:#5f7ea8;background:linear-gradient(90deg
   <button type="button" id="zoomIn" class="big" aria-label="ซูมเข้า">+</button><button type="button" id="zoomOut" class="big" aria-label="ซูมออก">&#8722;</button>
   <button type="button" id="lights">ไฟอบอุ่น</button></div>
  <p id="toast" class="glass" role="status"></p>
- <a id="brandTitle" href="#tree" lang="en">Pine of Shared Joy</a><button id="getCloser" type="button" onclick="window.__gc=!window.__gc;Tree.zoom(window.__gc?1.7:.01);this.textContent=window.__gc?'ถอยออก':'เข้าไปดูใกล้ ๆ'">เข้าไปดูใกล้ ๆ</button>
+ <a id="brandTitle" href="#tree" lang="en">Christmas Together</a><button id="getCloser" type="button" onclick="window.__gc=!window.__gc;Tree.zoom(window.__gc?1.7:.01);this.textContent=window.__gc?'ถอยออก':'เข้าไปดูใกล้ ๆ'">เข้าไปดูใกล้ ๆ</button>
 <div id="liveBar"><button type="button" id="liveBtn" aria-expanded="false">👥 <b id="liveN">0</b> คน</button><button type="button" id="shake">❄️ เขย่าต้น</button></div>
 <div id="livePanel" class="glass" hidden><p class="soft" id="liveTime"></p><h3 id="countTitle">ผู้เข้าร่วมทั้งหมด</h3><p id="countNum"><b></b></p><h3>สมาชิก</h3><ul id="memberList"></ul><h3>ความเคลื่อนไหว</h3><ul id="feed"></ul></div>
 <div id="closer"><p>ลากเพื่อหมุน บีบหรือเลื่อนเพื่อซูมเข้า</p><button type="button" onclick="document.getElementById('start').click()">+&nbsp; แขวนของตกแต่ง</button></div>
@@ -2922,7 +2923,7 @@ function route(first) {
     const was = document.body.dataset.view;
     document.body.dataset.view = id; for (const p of PAGES) $('v-' + p).hidden = p !== id;
     document.querySelectorAll('nav a').forEach(a => a.hash === '#' + id ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
-    document.title = TITLES[id] + ' | ใต้ต้นสนคืนคริสต์มาส';
+    document.title = TITLES[id] + ' | Christmas Together';
     Tree.view(id === 'me' ? 'avatar' : 'tree'); if (id === 'me') maker.open();
     if (id === 'wishes' || id === 'gifts') { spot = -1; Tree.reset(); if (panel !== 'welcome') setPanel('welcome'); }
     if (id !== 'gifts') Extras.stop();
