@@ -381,7 +381,8 @@ ${R} #folkPage .none{margin:.2rem .5rem;font-size:.85rem;color:#e9cfc4}`;
 
   // the people page; names appear for the site owner only, everyone else sees how many
   const total = node('b', { textContent: '0' }), list = node('ul'), feed = node('ul'), note = node('p', { className: 'none' });
-  const names = node('section', {}, node('h3', { textContent: s('รายชื่อผู้ตกแต่ง', 'Who decorated') }), list, note, node('h3', { textContent: s('ความเคลื่อนไหว', 'Activity') }), feed);
+  const feedTitle = node('h3', { textContent: s('ความเคลื่อนไหว', 'Activity') });
+  const names = node('section', {}, node('h3', { textContent: s('รายชื่อผู้ตกแต่ง', 'Who decorated') }), list, note, feedTitle, feed);
   const page = node('div', { id: 'folkPage', hidden: true }); page.setAttribute('role', 'dialog'); page.setAttribute('aria-modal', 'true'); page.setAttribute('aria-label', s('ผู้ตกแต่งต้นไม้', 'Tree decorators'));
   const shut = node('button', { type: 'button', id: 'folkClose', textContent: '‹', ariaLabel: s('กลับ', 'Back'), onclick: () => { page.hidden = true; } });
   const hidden = node('p', { className: 'none', textContent: s('รายชื่อเห็นได้เฉพาะเจ้าของเว็บ', 'Only the site owner can see names.') });
@@ -390,8 +391,8 @@ ${R} #folkPage .none{margin:.2rem .5rem;font-size:.85rem;color:#e9cfc4}`;
   document.body.append(page);
   function fill() {
     const panel = $('livePanel'), owner = !!panel?.classList.contains('owner');
-    total.textContent = $('liveN')?.textContent || '0'; names.hidden = !owner; hidden.hidden = owner;
-    const copy = (to, from) => to.replaceChildren(...(owner && from ? [...from.children].map(li => li.cloneNode(true)) : []));
+    total.textContent = $('liveN')?.textContent || '0'; names.hidden = false; hidden.hidden = true; feedTitle.hidden = feed.hidden = !owner;
+    const copy = (to, from) => to.replaceChildren(...(from ? [...from.children].map(li => li.cloneNode(true)) : []));
     copy(list, $('memberList')); copy(feed, $('feed'));
     note.textContent = list.children.length ? '' : s('ยังไม่มีใครตกแต่ง', 'Nobody has decorated yet.');
   }
@@ -652,5 +653,18 @@ ${col}{box-shadow:inset 0 1px 1px rgba(255,255,255,.65),inset 0 -3px 5px rgba(60
 ${flat}{box-shadow:0 3px 0 rgba(70,25,18,.3),0 6px 12px rgba(40,10,8,.2)!important;transition:transform .18s cubic-bezier(.34,1.6,.5,1),box-shadow .18s!important}
 ${R} nav.glass #links :is(a[href]:not([href="#me"]),#peopleTile)${hi}:active,${R} #quick button${hi}:active,${R} #liveBtn${hi}:active{transform:translateY(3px) scale(.96)!important;box-shadow:inset 0 1px 1px rgba(255,255,255,.5),0 1px 0 rgba(70,25,18,.42),0 3px 6px rgba(30,6,4,.3)!important}
 ${flat}:active{transform:translateY(2px) scale(.97)!important;box-shadow:0 1px 0 rgba(70,25,18,.3),0 2px 5px rgba(40,10,8,.2)!important}`;
+  document.head.append(css);
+})();
+
+// short landscape screens: keep the side menu on screen and out of the panels' way
+(() => {
+  const R = ':root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root body', css = document.createElement('style'); css.id = 'shortScreen';
+  css.textContent = `@media (max-height:520px) and (orientation:landscape){
+${R} nav.glass:not(#z1){top:.4rem!important;bottom:auto!important;transform:none!important;max-height:calc(100dvh - .8rem)!important;overflow-y:auto!important;scrollbar-width:none}
+${R} nav.glass :is(#links a[href],#peopleTile,#quick button):not(#z1):not(#z2){height:44px!important;min-height:0!important;padding-block:1px!important}
+${R} nav.glass :is(#links a[href],#peopleTile,#quick button):not(#z1):not(#z2) :is(svg,img):not(#z3){width:22px!important;height:22px!important}
+${R} .view .drawer:not(#z1){right:5.2rem!important;width:auto!important}
+${R} #foldR:not(#z1){display:none!important}
+}`;
   document.head.append(css);
 })();

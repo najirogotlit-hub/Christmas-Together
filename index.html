@@ -602,6 +602,14 @@ html body #brandTitle{text-shadow:0 1px 3px rgba(20,30,60,.85),0 0 10px rgba(20,
 #livePanel:not(.owner) h3:not(#countTitle),#livePanel:not(.owner) ul,#livePanel.owner #countTitle,#livePanel.owner #countNum{display:none!important}
 #countNum{margin:.2rem 0;text-align:center}#countNum b{font-size:2.2rem}
 </style>
+<style>
+#gate{position:fixed;inset:0;z-index:900;display:grid;place-items:center;padding:1rem;background:rgba(14,30,24,.72);overflow:auto}
+#gate form{display:flex;flex-direction:column;gap:.8rem;width:min(20rem,100%);padding:1.4rem;border-radius:24px;background:#fff8f2;color:#2b1a1d;text-align:center}
+#gate :is(h2,label){margin:0;color:#2b1a1d!important;text-shadow:none!important}
+#gate input{font:inherit;font-size:1rem;text-align:center;padding:.75rem;border-radius:14px;border:1px solid #e3c3b8;background:#fff;color:#2b1a1d}
+#gate button{font:inherit;font-weight:600;padding:.75rem;border:0;border-radius:99px;background:#b3202e!important;color:#fff!important;cursor:pointer}
+#eventBox{display:none!important}
+</style>
 </head>
 <body data-view="">
 <style>#cover{position:fixed;inset:0;z-index:2147483000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;background:linear-gradient(180deg,#123a33,#0b2420);transition:opacity .35s ease}
@@ -2455,6 +2463,7 @@ const Pack = (names, labels, changed) => {
 <script>
 
 </script>
+<script src="cloud.js"></script>
 <script src="extras.js"></script>
 <script>
 (() => {
@@ -2504,7 +2513,7 @@ async function refresh() { // drop an optimistic change the store refused
   try { for (const c in data) { const s = await db.collection(c).get(); data[c] = Object.fromEntries(s.docs.map(d => [d.id, d.data()])); } const d = await db.doc('draw/main').get(); draw = d.exists ? d.data() : null; render(); } catch {}
 }
 function goLocal(msg) {
-  mode = 'local'; host = true; owner = true; db = null; me = 'me';
+  mode = 'local'; host = true; owner = false; db = null; me = 'me';
   const s = local.get('data', null); if (s?.data) { for (const c in data) data[c] = s.data[c] || {}; draw = s.draw || null; }
   notice(msg); render(); setTimeout(() => { if ($('noticeText').textContent === msg) $('notice').hidden = true; }, 9000);
 }
@@ -2781,7 +2790,9 @@ for (const id of ['panel', 'maker', 'wallBox', 'giftBox']) new ResizeObserver(me
 addEventListener('resize', () => { measure(); renderPeople(); });
 
 // ---------- invite ----------
-const INVITE_URL = 'https://claude.ai/artifact/Ly4azDNSAF3r4kqUHyh2Uu';
+const hosted = !window.claude?.use || /github\.io$|^localhost$|^127\./.test(location.hostname);
+const INVITE_URL = hosted ? location.origin + location.pathname : 'https://claude.ai/artifact/Ly4azDNSAF3r4kqUHyh2Uu';
+if (hosted) $('invite').querySelector('.soft').textContent = 'ส่งข้อความนี้ให้เพื่อน เปิดลิงก์แล้วกรอกชื่อก็แต่งต้นไม้ได้เลย';
 $('invText').value = 'มาแขวนคำอวยพรและตกแต่งต้นคริสต์มาสด้วยกันนะ' + (INVITE_URL.startsWith('https') ? '\n' + INVITE_URL : '');
 $('copy').onclick = async () => { try { await navigator.clipboard.writeText($('invText').value); $('cMsg').textContent = 'คัดลอกแล้ว นำไปวางในแชตได้เลย'; } catch { $('invText').select(); $('cMsg').textContent = 'เลือกข้อความให้แล้ว กดคัดลอกได้เลย'; } };
 $('goInvite').onclick = () => { location.hash = 'wishes'; setTimeout(() => $('invite').scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'center' }), 60); };
@@ -2793,7 +2804,7 @@ const pack = Pack(ICONS, ICON_NAMES, list => gItems = list);
 const hasGift = id => !!str(data.gifts[id]?.title, 60);
 const partnerOf = id => { const o = data.gifts[id]?.swapWith; return typeof o === 'string' && o !== id && hasGift(id) && hasGift(o) && data.gifts[o].swapWith === id ? o : null; };
 const roundOf = () => partnerOf(me) ? 'swap:' + partnerOf(me) : draw?.round ?? null;
-const eventDay = () => /^\d{4}-\d{2}-\d{2}$/.test(draw?.day || '') ? draw.day : '';
+const eventDay = () => ''; // no event date: boxes open as soon as people are paired
 const today = () => { const n = new Date(), p = v => String(v).padStart(2, '0'); return `${n.getFullYear()}-${p(n.getMonth() + 1)}-${p(n.getDate())}`; };
 const dayReached = () => !eventDay() || today() >= eventDay();
 const giverOf = id => { const swap = partnerOf(id); if (swap) return swap; const g = draw?.pairs?.[id]; return typeof g === 'string' && hasGift(g) ? g : null; };
@@ -2819,8 +2830,11 @@ function renderJoin() { const ids = Object.keys(data.gifts).filter(id => str(dat
   $('join').textContent = data.gifts[me]?.join ? '✓ ลงชื่อแล้ว (กดเพื่อถอนชื่อ)' : '🎟️ ลงชื่อเล่นจับฉลากของขวัญ';
   $('joiners').replaceChildren(el('b', { textContent: ids.length ? `ลงชื่อแล้ว ${ids.length} คน` : 'ยังไม่มีคนลงชื่อ' }), ...ids.map(id => el('span', { className: 'chip', textContent: str(data.gifts[id].join, 30) + (hasGift(id) ? ' 🎁' : '') }))); }
 let armedDraw = false;
+const MIN_DRAW = 3;
+const waitingDraw = () => Object.keys(data.gifts).filter(id => hasGift(id) && str(data.gifts[id]?.join, 30) && !partnerOf(id) && !draw?.pairs?.[id]);
 $('draw').onclick = async () => {
-  if (!owner) return;
+  if (db?.runDraw) return attempt($('dMsg'), 'จับสลากแล้ว ทุกคนเปิดกล่องได้เลย', () => db.runDraw());
+  if (!owner && !demo()) return;
   const ids = Object.keys(data.gifts).filter(id => hasGift(id) && !partnerOf(id));
   if (ids.length < 2) return $('dMsg').textContent = 'ต้องมีของขวัญที่ยังไม่ได้จับคู่แลกอย่างน้อย 2 กล่อง';
   if (draw?.pairs && !armedDraw) { armedDraw = true; $('draw').textContent = 'ยืนยันจับใหม่ ผลเดิมจะถูกแทนที่'; setTimeout(() => { armedDraw = false; renderGifts(); }, 4000); return; }
@@ -2858,9 +2872,13 @@ function renderGifts() {
   if (roundOf() !== shownRound) { shownRound = roundOf(); opened = !!shownRound && mine?.openedRound === shownRound; }
   const g = giver ? data.gifts[giver] : null;
   if (!dayReached()) opened = false;
-  $('open').disabled = !g || opened || !dayReached(); $('draw').hidden = !owner; $('sample').hidden = !demo() || ids.some(i => i !== me);
-  if (!armedDraw) $('draw').textContent = draw?.pairs ? 'จับสลากใหม่' : 'จับสลากแลกของขวัญ';
-  if (draw?.pairs && !giver) $('gStatus').textContent = 'จับสลากแล้ว แต่ยังไม่มีกล่องของคุณในรอบนี้ ใส่ของขวัญแล้วขอให้เจ้าภาพจับใหม่';
+  $('open').disabled = !g || opened || !dayReached(); $('sample').hidden = !demo() || ids.some(i => i !== me);
+  const queueIds = db?.runDraw ? waitingDraw() : [];
+  $('draw').hidden = db?.runDraw ? !(queueIds.length >= MIN_DRAW && queueIds.includes(me)) : !(owner || demo());
+  if (!armedDraw) $('draw').textContent = draw?.pairs && !db?.runDraw ? 'จับสลากใหม่' : 'จับสลากแลกของขวัญ';
+  if (db?.runDraw && !giver) $('gStatus').textContent = queueIds.length < MIN_DRAW ? `รอจับสลาก: พร้อมแล้ว ${queueIds.length} คน ขาดอีก ${MIN_DRAW - queueIds.length} คน (ต้องลงชื่อและใส่ของขวัญ)`
+    : queueIds.includes(me) ? `พร้อมจับสลากแล้ว ${queueIds.length} คน กดปุ่มจับสลากได้เลย` : 'ลงชื่อและใส่ของขวัญใต้ต้นไม้ เพื่อร่วมจับสลาก';
+  else if (draw?.pairs && !giver) $('gStatus').textContent = 'จับสลากแล้ว แต่ยังไม่มีกล่องของคุณในรอบนี้';
   $('box').classList.toggle('open', !!g && opened); $('box').style.setProperty('--b', COL[g ? idx(g.color, 5) : gColor]);
   const sig = JSON.stringify(g && opened ? [giver, g.name, g.title, g.note, g.icon, g.items, g.pic, g.song] : null);
   if (sig !== revealSig) { revealSig = sig; $('reveal').hidden = !(g && opened);
@@ -2871,6 +2889,19 @@ function renderGifts() {
   const th = Object.entries(data.gifts).filter(([id, d]) => id !== me && d?.thanksTo === me && str(d.thanks, 120));
   const ts = JSON.stringify(th); if (ts !== thanksSig) { thanksSig = ts; $('thanks').replaceChildren(...th.map(([, d]) => el('p', { className: 'chip', textContent: `${str(d.name, 30)} ขอบคุณคุณ: ${str(d.thanks, 120)}` }))); }
 }
+
+// ---------- name first ----------
+function askName() {
+  if (String(local.get('name', '') || '').trim()) return;
+  const th = !document.documentElement.lang.startsWith('en');
+  const input = el('input', { id: 'gateName', maxLength: 30, required: true, autocomplete: 'nickname', placeholder: th ? 'ชื่อเล่นของคุณ' : 'Your nickname' });
+  const form = el('form', {}, el('h2', { textContent: th ? 'ยินดีต้อนรับ 🎄' : 'Welcome 🎄' }), el('label', { htmlFor: 'gateName', textContent: th ? 'กรอกชื่อก่อนเข้ามาแต่งต้นคริสต์มาส' : 'Tell us your name before you come in' }), input, el('button', { type: 'submit', textContent: th ? 'เริ่มตกแต่ง' : 'Start decorating' }));
+  const gate = el('div', { id: 'gate' }, form); gate.setAttribute('role', 'dialog'); gate.setAttribute('aria-modal', 'true');
+  const behind = [...document.body.children].filter(e => !['SCRIPT', 'STYLE'].includes(e.tagName)); behind.forEach(e => e.inert = true);
+  form.onsubmit = e => { e.preventDefault(); const name = input.value.trim().slice(0, 30); if (!name) return input.focus(); $('wName').value = $('gName').value = ''; remember(name); behind.forEach(e => e.inert = false); gate.remove(); };
+  document.body.append(gate); input.focus();
+}
+askName();
 
 // ---------- countdown ----------
 function tick() {
@@ -2922,12 +2953,12 @@ function renderLive() {
   for (const [id, d] of Object.entries(data.gifts)) if (hasGift(id)) { const name = str(d.name, 30) || 'เพื่อน'; add(id, name).gift = true; if (d.at) events.push({ at: Number(d.at), uid: id, key: 'g' + id, text: `${name} ใส่ของขวัญใต้ต้น` }); }
   events.sort((a, b) => b.at - a.at);
   const line = (a, b) => el('li', {}, el('span', { textContent: a }), el('small', { textContent: b }));
-  const everyone = new Set([...who.keys(), ...Object.keys(data.people)]).size;
+  const decorators = [...who].filter(([, m]) => m.n > 0), everyone = decorators.length;
   $('liveN').textContent = $('statPeople').textContent = $('countNum').firstChild.textContent = everyone;
   $('livePanel').classList.toggle('owner', owner);
   // count this visitor once; someone with view-only access simply is not counted
   if (db && ready && !counted) { counted = true; if (!data.people[me]) write('people/' + me, { at: Date.now() }).catch(() => {}); }
-  $('memberList').replaceChildren(...(!owner ? [] : who.size ? [...who].map(([id, m]) => line(m.name + (id === me ? ' (คุณ)' : ''), `🎄 ${m.n}${m.gift ? ' · 🎁' : ''}`)) : [line('ยังไม่มีสมาชิก', '')]));
+  $('memberList').replaceChildren(...decorators.map(([id, m]) => line(m.name + (id === me ? ' (คุณ)' : ''), `🎄 ${m.n}`)));
   $('feed').replaceChildren(...(owner ? events : []).slice(0, 8).map(e => line(e.text, ago(e.at))));
   $('liveTime').textContent = (demo() ? 'โหมดทดลอง · ' : '🟢 เรียลไทม์ · ') + 'อัปเดตล่าสุด ' + new Date(updatedAt).toLocaleTimeString(LOCALE);
   if (mode !== 'loading' && (!db || ready)) {
@@ -2939,7 +2970,7 @@ function render() { updatedAt = Date.now(); renderWishes(); renderGifts(); rende
 setInterval(renderLive, 30000);
 Countdown.mount();
 Music.mount({ save: music => { const body = { ...draw, music }; draw = body; Music.update(music, host); render(); return write('draw/main', body); } });
-setInterval(() => Music.update(draw?.music, owner), 700);
+setInterval(() => Music.update(draw?.music, owner || demo()), 700);
 $('liveBtn').onclick = () => { $('livePanel').hidden = !$('livePanel').hidden; $('liveBtn').ariaExpanded = String(!$('livePanel').hidden); };
 $('shake').onclick = () => { Tree.turn(Math.random() < .5 ? -1.6 : 1.6); for (let i = 0; i < 4; i++) FX.burst(innerWidth * (.2 + Math.random() * .6), innerHeight * (.15 + Math.random() * .35), ['#ffffff', '#cfe6ff', '#ffd36b'], 34, 200, i * .12); toast(BLESS[blessing++ % BLESS.length]); };
 $('goMe').onclick = () => { location.hash = 'me'; route(); };
