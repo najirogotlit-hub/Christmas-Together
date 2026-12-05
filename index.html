@@ -608,14 +608,16 @@ html body #brandTitle{text-shadow:0 1px 3px rgba(20,30,60,.85),0 0 10px rgba(20,
 #gate form{display:flex;flex-direction:column;gap:.8rem;width:min(20rem,100%);padding:1.4rem;border-radius:24px;background:#fff8f2;color:#2b1a1d;text-align:center}
 #gate :is(h2,label){margin:0;color:#2b1a1d!important;text-shadow:none!important}
 #gate input{font:inherit;font-size:1rem;text-align:center;padding:.75rem;border-radius:14px;border:1px solid #e3c3b8;background:#fff;color:#2b1a1d}
-#gate{overflow:auto}#gateWho h3{margin:.2rem 0 .5rem;font-size:.85rem;font-weight:500;color:#6d4a4e!important;text-shadow:none!important;text-align:center}
-#gateList{list-style:none;margin:0;padding:0;max-height:min(11.5rem,30vh);overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;border-radius:16px;background:#fff;border:1px solid #efd9cf;text-align:left;scrollbar-width:thin;scrollbar-color:#d9b4a8 transparent}
-#gateList:empty{display:none}
-#gateList li{display:flex;justify-content:space-between;gap:.8rem;padding:.55rem .9rem;border-bottom:1px solid #f3e4dc;color:#2b1a1d;font-size:.9rem;overflow-wrap:anywhere}#gateList li:last-child{border:0}
+#gate{overflow:auto}#gate form{width:min(23rem,100%)!important}
+#gateWho{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:.5rem}
+#gateWho h3{margin:.2rem 0 .5rem;font-size:.85rem;font-weight:500;color:#6d4a4e!important;text-shadow:none!important;text-align:center}
+#gateList,#gateOnline{list-style:none;margin:0;padding:0;height:min(11.5rem,30vh);overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;border-radius:16px;background:#fff;border:1px solid #efd9cf;text-align:left;scrollbar-width:thin;scrollbar-color:#d9b4a8 transparent}
+#gateWho li{display:flex;justify-content:space-between;flex-wrap:wrap;gap:.1rem .5rem;padding:.5rem .65rem;border-bottom:1px solid #f3e4dc;color:#2b1a1d;font-size:.85rem;overflow-wrap:anywhere}#gateWho li:last-child{border:0}
+#gateWho li.empty{justify-content:center;color:#8d6a6e}
 #gateList small{white-space:nowrap;color:#8d6a6e}
 #gate button{font:inherit;font-weight:600;padding:.75rem;border:0;border-radius:99px;background:#b3202e!important;color:#fff!important;cursor:pointer}
 #eventBox{display:none!important}
-#memberList li.on>span::before,#folkPage li.on>span::before,#gateList li.on>span::before{content:"";display:inline-block;width:.6em;height:.6em;margin-right:.45em;border-radius:50%;background:#21a35a;box-shadow:0 0 0 3px rgba(33,163,90,.2)}
+#memberList li.on>span::before,#folkPage li.on>span::before,#gateOnline li.on>span::before{content:"";display:inline-block;width:.6em;height:.6em;margin-right:.45em;border-radius:50%;background:#21a35a;box-shadow:0 0 0 3px rgba(33,163,90,.2)}
 </style>
 </head>
 <body data-view="">
@@ -670,7 +672,7 @@ html body #boot.day::after{border-color:#5f7ea8;background:linear-gradient(90deg
  <p id="toast" class="glass" role="status"></p>
  <a id="brandTitle" href="#tree" lang="en">Christmas Together</a><button id="getCloser" type="button" onclick="window.__gc=!window.__gc;Tree.zoom(window.__gc?1.7:.01);this.textContent=window.__gc?'ถอยออก':'เข้าไปดูใกล้ ๆ'">เข้าไปดูใกล้ ๆ</button>
 <div id="liveBar"><button type="button" id="liveBtn" aria-expanded="false">👥 <b id="liveN">0</b> คน</button><button type="button" id="shake">❄️ เขย่าต้น</button></div>
-<div id="livePanel" class="glass" hidden><p class="soft" id="liveTime"></p><h3 id="countTitle">ผู้เข้าร่วมทั้งหมด</h3><p id="countNum"><b></b></p><h3>สมาชิก</h3><ul id="memberList"></ul><h3>ความเคลื่อนไหว</h3><ul id="feed"></ul></div>
+<div id="livePanel" class="glass" hidden><p class="soft" id="liveTime"></p><h3 id="countTitle">ผู้เข้าร่วมทั้งหมด</h3><p id="countNum"><b></b></p><h3>สมาชิก</h3><ul id="onlineList"></ul><ul id="memberList"></ul><h3>ความเคลื่อนไหว</h3><ul id="feed"></ul></div>
 <div id="closer"><p>ลากเพื่อหมุน บีบหรือเลื่อนเพื่อซูมเข้า</p><button type="button" onclick="document.getElementById('start').click()">+&nbsp; แขวนของตกแต่ง</button></div>
 <aside id="panel" class="glass">
   <div id="p-welcome">
@@ -1101,9 +1103,8 @@ const Village = (() => {
     b.box(g, [0, 1.15, .1], [1.75, .25, 1.4], hex('#8c3d27'), M.leather);
     for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) b.ball(g, [-.66 + i*.44, 1.7 + j*.4, -.45], .045, hex('#2a1008'), 0, 6, 8); b.ball(g, [.05, 1.8, -.3], .55, hex('#1f6b43'), M.cloth, 10, 16, .85);
     b.lamp([7.5, 4, -2], [1, .7, .42], 1.0, 8); b.lamp([-5, 6, -2], [.7, .75, 1], .6, 9);
-    // string of warm lights along the wall and drifting dust
+    // string of warm lights along the wall
     b.garland([-12, 10.1, FZ + .1], [0, 10.1, FZ + .1], .7, 22); b.garland([0, 10.1, FZ + .1], [12, 10.1, FZ + .1], .7, 22);
-    for (let i = 0; i < 36; i++) b.glow([b.rr(-9, 9), b.rr(1, 8), b.rr(-6, 5)], [1, .8, .5], b.rr(.1, .2));
     return b.bake();
   }
 
@@ -2247,7 +2248,7 @@ const Tree = (() => {
     if (Math.abs(omega) > .02 || spring.some(v => Math.abs(v) > .004)) kick();
   }
   const coarse = matchMedia('(pointer:coarse)').matches;
-  let quality = weak ? .8 : 1, floorQ = .8, calmRuns = 0, slow = 0, frames = 0, rot = 0, drag = null, vp = new Float32Array(16), eye = [0,3.7,11.7], pickCb = {};
+  let quality = weak ? .8 : 1, floorQ = .8, calmRuns = 0, slow = 0, frames = 0, dropped = false, rot = 0, drag = null, vp = new Float32Array(16), eye = [0,3.7,11.7], pickCb = {};
   let zoom = 1, ty = 2.72, goal = null, basis = null, asp = 1, view = 'tree', dirty = true, snap = true, sent = '', marking = false, selected = -1, userAt = -1e9;
   const inset = { l: 0, r: 0, t: 0, b: 0 }, want = { l: 0, r: 0, t: 0, b: 0 };
   let sx = 0, sy = 0, fy = 3.08;
@@ -2278,8 +2279,8 @@ const Tree = (() => {
   }
   function resize() {
     const w = cv.clientWidth, h = cv.clientHeight; if (!w || !h) return;
-    const full = Math.min(Math.max(devicePixelRatio || 1, 1.35), coarse ? 1.5 : 2, Math.sqrt((coarse ? 2400000 : 4500000) / (w * h)));
-    floorQ = Math.min(1, Math.max(.55, 1 / full)); const dpr = full * quality;
+    const full = Math.min(devicePixelRatio || 1, coarse ? 1.3 : 1.1, Math.sqrt((coarse ? 1300000 : 1700000) / (w * h)));
+    floorQ = Math.min(1, Math.max(.6, .75 / full)); const dpr = full * quality;
     cv.width = w*dpr; cv.height = h*dpr; asp = w/h; dirty = true; camera();
   }
   new ResizeObserver(() => { resize(); draw(last); report(); }).observe(cv);
@@ -2368,7 +2369,7 @@ const Tree = (() => {
     const roomy = quality > floorQ + .01;           // a device already at its lowest setting rests at half rate
     if (ms - prev < (busy || roomy ? 14 : 31)) return;
     const gap = ms - prev, dt = Math.min(.05, gap / 1000); prev = ms;
-    if ((busy || roomy) && gap < 500) { frames++; if (gap > 24) slow++; if (frames === 30) { calmRuns = slow < 3 ? calmRuns + 1 : 0; const next = slow > 11 ? Math.max(floorQ, quality - .15) : calmRuns > 5 ? Math.min(1, quality + .1) : quality; if (slow > 11 && quality <= floorQ + .001) pickCb.slow?.(); if (next !== quality) { quality = next; calmRuns = 0; resize(); } frames = slow = 0; } }
+    if ((busy || roomy) && gap < 500) { frames++; if (gap > 24) slow++; if (frames === 30) { calmRuns = slow < 3 ? calmRuns + 1 : 0; const next = slow > 11 ? Math.max(floorQ, quality - .15) : calmRuns > 5 && !dropped ? Math.min(1, quality + .1) : quality; if (next < quality) dropped = true; if (slow > 11 && quality <= floorQ + .001) pickCb.slow?.(); if (next !== quality) { quality = next; calmRuns = 0; resize(); } frames = slow = 0; } }
     const k = still || snap ? 1 : 1 - Math.exp(-dt * 5);
     for (const e in inset) inset[e] += (want[e] - inset[e]) * k;
     if (view === 'avatar') close += (closeWant - close) * k;
@@ -3024,13 +3025,17 @@ function askName() {
   const gate = el('div', { id: 'gate' }, form); gate.setAttribute('role', 'dialog'); gate.setAttribute('aria-modal', 'true');
   const behind = [...document.body.children].filter(e => !['SCRIPT', 'STYLE'].includes(e.tagName)); behind.forEach(e => e.inert = true);
   form.onsubmit = e => { e.preventDefault(); const name = input.value.trim().slice(0, 30); if (!name) return input.focus(); $('wName').value = $('gName').value = ''; remember(name); behind.forEach(e => e.inert = false); gate.remove(); };
-  // who has decorated already: names to look at only; nothing here opens an ornament
-  const head = el('h3'), names = el('ul', { id: 'gateList' }); form.append(el('div', { id: 'gateWho' }, head, names));
+  // who is online and who has decorated, side by side: names to look at only; nothing here opens an ornament
+  const column = id => { const head = el('h3'), list = el('ul', { id }); return { head, list, box: el('div', {}, head, list) }; };
+  const online = column('gateOnline'), done = column('gateList');
+  form.append(el('div', { id: 'gateWho' }, online.box, done.box));
+  const put = (col, title, items, none) => {
+    col.head.textContent = `${title} ${items.length}`;
+    const at = col.list.scrollTop; col.list.replaceChildren(...(items.length ? items : [el('li', { className: 'empty', textContent: none })])); col.list.scrollTop = at;
+  };
   const fill = () => {
-    const list = [...$('memberList').children].map(li => [li.firstChild.textContent, parseInt(li.lastChild.textContent.replace(/\D+/, ''), 10) || 0, li.className]);
-    const done = list.filter(x => x[1]).length, here = Number($('memberList').dataset.online) || 0;
-    head.textContent = (done ? (th ? `ตกแต่งแล้ว ${done} คน` : `${done} decorated so far`) : (th ? 'ยังไม่มีใครตกแต่ง มาเป็นคนแรกกัน' : 'Nobody has decorated yet. Be the first!')) + (here ? (th ? ` · 🟢 ออนไลน์ ${here}` : ` · 🟢 ${here} online`) : '');
-    const at = names.scrollTop; names.replaceChildren(...list.map(([n, c, on]) => el('li', { className: on }, el('span', { textContent: n }), el('small', { textContent: c ? `🎄 ${c}` : (th ? 'ยังไม่แขวน' : 'not yet') })))); names.scrollTop = at;
+    put(online, th ? '🟢 ออนไลน์' : '🟢 Online', [...$('onlineList').children].map(li => el('li', { className: 'on' }, el('span', { textContent: li.firstChild.textContent }))), th ? 'ยังไม่มีใคร' : 'No one yet');
+    put(done, th ? '🎄 ตกแต่งแล้ว' : '🎄 Decorated', [...$('memberList').children].map(li => el('li', {}, el('span', { textContent: li.firstChild.textContent }), el('small', { textContent: `🎄 ${parseInt(li.lastChild.textContent.replace(/\D+/, ''), 10) || 0}` }))), th ? 'มาเป็นคนแรกกัน' : 'Be the first!');
   };
   const watch = new MutationObserver(fill); watch.observe($('memberList'), { childList: true }); fill();
   form.addEventListener('submit', () => { if (input.value.trim()) watch.disconnect(); });
@@ -3108,11 +3113,11 @@ function renderLive() {
   $('livePanel').classList.toggle('owner', owner);
   // count this visitor once; someone with view-only access simply is not counted
   if (db && ready && !counted) { counted = true; if (!data.people[me]) write('people/' + me, { at: Date.now() }).catch(() => {}); }
-  // people here now who have not hung anything yet are listed too, but there is nothing of theirs to open
-  const waiting = Object.entries(data.people).filter(([id, d]) => isOnline(id) && str(d.nick, 30) && !decorators.some(([x]) => x === id));
-  $('memberList').dataset.online = Object.keys(data.people).filter(isOnline).length;
-  $('memberList').replaceChildren(...decorators.map(([id, m]) => { const li = line(m.name + (id === me ? ' (คุณ)' : ''), `🎄 ${m.n}  ดู ›`); li.dataset.uid = id; li.tabIndex = 0; li.setAttribute('role', 'button'); li.style.cursor = 'pointer'; if (isOnline(id)) li.className = 'on'; return li; }),
-    ...waiting.map(([id, d]) => { const li = line(str(d.nick, 30) + (id === me ? ' (คุณ)' : ''), 'ยังไม่แขวน'); li.className = 'on'; return li; }));
+  // two separate lists: who is here now, and who has decorated
+  const here = Object.entries(data.people).filter(([id]) => isOnline(id)).map(([id, d]) => { const li = el('li', { className: 'on' }, el('span', { textContent: (str(d.nick, 30) || who.get(id)?.name || 'เพื่อน') + (id === me ? ' (คุณ)' : '') })); return li; });
+  $('memberList').dataset.online = here.length;
+  $('onlineList').replaceChildren(...here);
+  $('memberList').replaceChildren(...decorators.map(([id, m]) => { const li = line(m.name + (id === me ? ' (คุณ)' : ''), `🎄 ${m.n}  ดู ›`); li.dataset.uid = id; li.tabIndex = 0; li.setAttribute('role', 'button'); li.style.cursor = 'pointer'; return li; }));
   $('feed').replaceChildren(...(owner ? events : []).slice(0, 8).map(e => line(e.text, ago(e.at))));
   $('liveTime').textContent = (demo() ? 'โหมดทดลอง · ' : '🟢 เรียลไทม์ · ') + 'อัปเดตล่าสุด ' + new Date(updatedAt).toLocaleTimeString(LOCALE);
   if (mode !== 'loading' && (!db || ready)) {

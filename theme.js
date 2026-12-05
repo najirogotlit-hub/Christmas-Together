@@ -384,9 +384,9 @@ ${R} #folkPage .none{margin:.2rem .5rem;font-size:.85rem;color:#e9cfc4}`;
   }
 
   // the people page; names appear for the site owner only, everyone else sees how many
-  const total = node('b', { textContent: '0' }), list = node('ul'), feed = node('ul'), note = node('p', { className: 'none' });
+  const total = node('b', { textContent: '0' }), list = node('ul'), live = node('ul'), liveTitle = node('h3'), doneTitle = node('h3'), liveNone = node('p', { className: 'none' }), feed = node('ul'), note = node('p', { className: 'none' });
   const feedTitle = node('h3', { textContent: s('ความเคลื่อนไหว', 'Activity') });
-  const names = node('section', {}, node('h3', { textContent: s('รายชื่อผู้ตกแต่ง', 'Who decorated') }), list, note, feedTitle, feed);
+  const names = node('section', {}, node('div', { className: 'two' }, node('div', {}, liveTitle, live, liveNone), node('div', {}, doneTitle, list, note)), feedTitle, feed);
   const page = node('div', { id: 'folkPage', hidden: true }); page.setAttribute('role', 'dialog'); page.setAttribute('aria-modal', 'true'); page.setAttribute('aria-label', s('ผู้ตกแต่งต้นไม้', 'Tree decorators'));
   const shut = node('button', { type: 'button', id: 'folkClose', textContent: '‹', ariaLabel: s('กลับ', 'Back'), onclick: () => { page.hidden = true; } });
   const hidden = node('p', { className: 'none', textContent: s('รายชื่อเห็นได้เฉพาะเจ้าของเว็บ', 'Only the site owner can see names.') });
@@ -398,12 +398,14 @@ ${R} #folkPage .none{margin:.2rem .5rem;font-size:.85rem;color:#e9cfc4}`;
     const count = $('liveN')?.textContent || '0'; if (total.textContent !== count) total.textContent = count; names.hidden = false; hidden.hidden = true; feedTitle.hidden = feed.hidden = !owner;
     // rewrite only when something really changed: the live panel ticks often and rebuilding made the sheet jitter
     const copy = (to, from) => { if (to.innerHTML !== (from?.innerHTML ?? '')) to.replaceChildren(...(from ? [...from.children].map(li => li.cloneNode(true)) : [])); };
-    copy(list, $('memberList')); copy(feed, $('feed'));
-    const here = Number($('memberList')?.dataset.online) || 0, title = s('รายชื่อผู้ตกแต่ง', 'Who decorated') + (here ? s(` · 🟢 ออนไลน์ ${here}`, ` · 🟢 ${here} online`) : ''), h = names.querySelector('h3'); if (h.textContent !== title) h.textContent = title;
-    note.textContent = list.children.length ? '' : s('ยังไม่มีใครตกแต่ง', 'Nobody has decorated yet.');
+    copy(live, $('onlineList')); copy(list, $('memberList')); copy(feed, $('feed'));
+    const say = (h, text) => { if (h.textContent !== text) h.textContent = text; };
+    say(liveTitle, `${s('🟢 ออนไลน์', '🟢 Online')} ${live.children.length}`); say(doneTitle, `${s('🎄 ตกแต่งแล้ว', '🎄 Decorated')} ${list.children.length}`);
+    say(liveNone, live.children.length ? '' : s('ยังไม่มีใคร', 'No one yet'));
+    say(note, list.children.length ? '' : s('ยังไม่มีใครตกแต่ง', 'Nobody has decorated yet.'));
   }
   const watch = new MutationObserver(() => { if (!page.hidden) fill(); });
-  for (const e of [$('liveN'), $('memberList'), $('feed'), $('livePanel')]) if (e) watch.observe(e, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['class'] });
+  for (const e of [$('liveN'), $('onlineList'), $('memberList'), $('feed'), $('livePanel')]) if (e) watch.observe(e, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['class'] });
   const show = () => { page.hidden = false; fill(); shut.focus(); };
   const tile = $('peopleTile'); if (tile) tile.onclick = show;
   addEventListener('keydown', e => { if (e.key === 'Escape') page.hidden = true; });
@@ -552,6 +554,11 @@ ${R} #folkPage .total b:not(#z1){color:#a5121f!important;animation:none}
 ${R} #folkPage.leaving{animation:folkDim .24s ease reverse both}
 ${R} #folkPage.leaving .wrap{animation:folkDown .24s ease-in both}
 ${R} :is(#countdown,#liveBtn,#closer,#foldR,#backTree,#pop,#toast,nav.glass #links a[href],nav.glass #quick button):not(#z1):not(#z2):not(#z3){box-shadow:inset 0 -3px 7px rgba(170,90,70,.1),0 4px 12px rgba(30,6,6,.2),0 12px 28px rgba(30,6,6,.14)!important}
+${R} #folkPage .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:.6rem;align-items:start}
+${R} #folkPage .two h3{margin:.4rem .2rem;text-align:center}
+${R} #folkPage .two li{flex-direction:column;align-items:flex-start;justify-content:center;gap:0;padding:.4rem .7rem;font-size:.9rem}
+${R} #folkPage .two ul:empty{display:none}
+${R} #folkPage .none:empty{display:none}
 @keyframes folkUp{from{transform:translateY(100%)}to{transform:none}}
 @keyframes folkDown{to{transform:translateY(100%)}}
 @keyframes folkDim{from{opacity:0}to{opacity:1}}
@@ -562,7 +569,7 @@ ${R} #folkPage header:not(#z1){background:#fff8f2!important}
 @media (prefers-reduced-motion:reduce){#folkPage,#folkPage *{animation:none!important}}`;
   document.head.append(css);
   let timer;
-  const leave = () => { if (page.hidden) return; page.classList.add('leaving'); clearTimeout(timer); timer = setTimeout(() => { page.hidden = true; page.classList.remove('leaving'); }, 240); };
+  const leave = () => { if (page.hidden) return; page.classList.add('leaving'); clearTimeout(timer); timer = setTimeout(() => { page.hidden = true; page.classList.remove('leaving'); }, 600); };
   shut.onclick = leave; shut.setAttribute('aria-label', typeof LANG !== 'undefined' && LANG === 'th' ? 'ปิด' : 'Close');
   page.addEventListener('click', e => { if (e.target === page) leave(); });
   // pulling the sheet down from its top closes it too
@@ -671,5 +678,41 @@ ${R} nav.glass :is(#links a[href],#peopleTile,#quick button):not(#z1):not(#z2) :
 ${R} .view .drawer:not(#z1){right:5.2rem!important;width:auto!important}
 ${R} #foldR:not(#z1){display:none!important}
 }`;
+  document.head.append(css);
+})();
+
+// tidy side buttons: one size, one line of text, icon above; no live blur (costly over the moving 3D)
+(() => {
+  const css = document.createElement('style'), R = ':root:root:root:root:root body';
+  const b = `${R} nav.glass#nav0, ${R} nav.glass #links :is(a[href]:not([href="#me"]),#peopleTile):not(#z1):not(#z2):not(#z3), ${R} nav.glass #quick button:not(#z1):not(#z2):not(#z3)`;
+  const each = s => b.split(', ').slice(1).map(x => x + s).join(',');
+  css.textContent = `
+${each('')}{display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:1px!important;width:4.6rem!important;height:clamp(42px,6.8vh,54px)!important;min-height:0!important;max-height:none!important;padding:0 2px!important;border-radius:16px!important;font:500 .68rem/1.35 Prompt,sans-serif!important;white-space:nowrap!important;overflow:hidden!important;letter-spacing:0!important}
+${each('[hidden]')}{display:none!important}
+${each(' :is(svg,img,i,.ico3d)')}{width:20px!important;height:20px!important;flex:none!important;margin:0!important}
+${each(' span:not(.ico3d)')}{white-space:nowrap!important;line-height:1.35!important;margin:0!important}
+${R} nav.glass:not(#z1):not(#z2):not(#z3), ${R} nav.glass #quick:not(#z1):not(#z2):not(#z3){width:4.6rem!important}
+${R} nav.glass #links:not(#z1), ${R} nav.glass #quick:not(#z1){gap:4px!important}
+*,*::before,*::after{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}`;
+  document.head.append(css);
+})();
+
+// the owner asked: the right-hand buttons leave and return as one piece, and the people popup only ever slides straight up and down
+(() => {
+  const css = document.createElement('style'); css.id = 'steady';
+  const R = ':root'.repeat(15) + ' body', both = 'nav.glass, #foldR';
+  const move = d => `transition:transform .42s cubic-bezier(.32,.72,0,1),visibility 0s ${d}!important`;
+  css.textContent = `
+${R} :is(${both}){opacity:1!important;will-change:transform;${move('0s')}}
+${R}.tucked :is(${both}){transform:translate3d(calc(100% + 2rem),0,0)!important;visibility:hidden!important;pointer-events:none!important;${move('.42s')}}
+${R} nav.glass :is(#links,#quick){transition:none!important}
+${R}[data-view=tree] #foldR{display:grid!important}
+${R}:has(#p-compose:not([hidden]),#p-read:not([hidden])) #foldR{display:none!important}
+${R} #folkPage{animation:none!important;background:transparent!important}
+${R} #folkPage::before{content:"";position:absolute;inset:0;background:rgba(14,6,12,.46);pointer-events:none;animation:folkDim .7s ease both}
+${R} #folkPage .wrap{position:relative;scale:none!important;translate:none!important;height:82vh!important;height:82dvh!important;max-height:none!important;min-height:0!important;animation:folkUp .75s cubic-bezier(.45,0,.2,1) backwards!important}
+${R} #folkPage.leaving::before{animation:folkDim .6s ease reverse forwards}
+${R} #folkPage.leaving .wrap{animation:folkDown .6s cubic-bezier(.45,0,.55,1) forwards!important}
+@media (prefers-reduced-motion:reduce){${R} :is(${both}){transition:none!important}${R} #folkPage::before,${R} #folkPage .wrap{animation:none!important}}`;
   document.head.append(css);
 })();
