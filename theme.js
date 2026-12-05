@@ -714,5 +714,22 @@ ${R} #folkPage .wrap{position:relative;scale:none!important;translate:none!impor
 ${R} #folkPage.leaving::before{animation:folkDim .6s ease reverse forwards}
 ${R} #folkPage.leaving .wrap{animation:folkDown .6s cubic-bezier(.45,0,.55,1) forwards!important}
 @media (prefers-reduced-motion:reduce){${R} :is(${both}){transition:none!important}${R} #folkPage::before,${R} #folkPage .wrap{animation:none!important}}`;
+  // a slow computer can stall while the popup is first drawn, which swallowed the slide and made it jump in:
+  // keep it waiting below the screen until frames flow again, then let it rise
+  css.textContent += `
+${R} #folkPage .wrap{will-change:transform}
+${R} #folkPage.waiting::before{animation:none!important;opacity:0}
+${R} #folkPage.waiting .wrap{animation:none!important;transform:translate3d(0,100%,0)!important;visibility:hidden}`;
+  const page = document.getElementById('folkPage');
+  if (page) new MutationObserver(() => {
+    if (page.hidden) return page.classList.remove('waiting');
+    if (page.dataset.open) return;
+    page.dataset.open = '1'; page.classList.add('waiting');
+    let last = performance.now(), calm = 0, done = false;
+    const go = () => { if (done) return; done = true; page.classList.remove('waiting'); };
+    const step = () => { const now = performance.now(); calm = now - last < 50 ? calm + 1 : 0; last = now; if (calm >= 3) go(); else if (!done) requestAnimationFrame(step); };
+    requestAnimationFrame(step); setTimeout(go, 900);
+  }).observe(page, { attributes: true, attributeFilter: ['hidden'] });
+  if (page) new MutationObserver(() => { if (page.hidden) delete page.dataset.open; }).observe(page, { attributes: true, attributeFilter: ['hidden'] });
   document.head.append(css);
 })();
