@@ -329,6 +329,10 @@ ${R}.tuckedL[data-view=tree] #dockTabL{display:block!important}
   const add = (id, icon, label, run) => { const name = node('span', { textContent: label }), b = node('button', { type: 'button', id, onclick: run }, node('i', { textContent: icon }), name); bar.append(b); return { b, name }; };
   const press = id => $(id)?.click();
   add('qShake', '❄️', s('เขย่า', 'Shake'), () => press('shake'));
+  const drapeName = () => Tree.curtain() ? s('เปิดม่าน', 'Open') : s('ปิดม่าน', 'Close');
+  const drape = add('qCurtain', '', drapeName(), () => { Tree.curtain(true); drape.name.textContent = drapeName(); drape.b.setAttribute('aria-pressed', String(Tree.curtain())); });
+  // drawn here: the window emoji is missing on many computers
+  drape.b.querySelector('i').innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M3 3h18v2H3z" fill="#d3a64c"/><path d="M4 5h7c0 5-2 9-3 10l2 6H4zM20 5h-7c0 5 2 9 3 10l-2 6h6z" fill="#b3202f"/></svg>';
   const light = add('qLights', '💡', s('สีไฟ', 'Lights'), () => press('lights'));
   light.b.title = $('lights')?.textContent.trim() || '';
   add('qLang', '🌐', th ? 'EN' : 'ไทย', () => press('langBtn'));
@@ -391,9 +395,11 @@ ${R} #folkPage .none{margin:.2rem .5rem;font-size:.85rem;color:#e9cfc4}`;
   document.body.append(page);
   function fill() {
     const panel = $('livePanel'), owner = !!panel?.classList.contains('owner');
-    total.textContent = $('liveN')?.textContent || '0'; names.hidden = false; hidden.hidden = true; feedTitle.hidden = feed.hidden = !owner;
-    const copy = (to, from) => to.replaceChildren(...(from ? [...from.children].map(li => li.cloneNode(true)) : []));
+    const count = $('liveN')?.textContent || '0'; if (total.textContent !== count) total.textContent = count; names.hidden = false; hidden.hidden = true; feedTitle.hidden = feed.hidden = !owner;
+    // rewrite only when something really changed: the live panel ticks often and rebuilding made the sheet jitter
+    const copy = (to, from) => { if (to.innerHTML !== (from?.innerHTML ?? '')) to.replaceChildren(...(from ? [...from.children].map(li => li.cloneNode(true)) : [])); };
     copy(list, $('memberList')); copy(feed, $('feed'));
+    const here = Number($('memberList')?.dataset.online) || 0, title = s('รายชื่อผู้ตกแต่ง', 'Who decorated') + (here ? s(` · 🟢 ออนไลน์ ${here}`, ` · 🟢 ${here} online`) : ''), h = names.querySelector('h3'); if (h.textContent !== title) h.textContent = title;
     note.textContent = list.children.length ? '' : s('ยังไม่มีใครตกแต่ง', 'Nobody has decorated yet.');
   }
   const watch = new MutationObserver(() => { if (!page.hidden) fill(); });
@@ -535,17 +541,14 @@ ${R} :is(.drawer,#panel) .actions:not(#z1):not(#z2){background:#f8e5db!important
   css.textContent = `
 ${R} #folkPage{background:rgba(14,6,12,.46)!important;display:flex;align-items:flex-end;justify-content:center;padding:0!important;overflow:hidden!important;animation:folkDim .25s ease both}
 ${R} #folkPage[hidden]{display:none!important}
-${R} #folkPage .wrap{box-sizing:border-box;width:100%;max-width:30rem;max-height:82vh;max-height:82dvh;min-height:48vh;overflow-y:auto;overscroll-behavior:contain;margin:0;padding:0 1rem calc(1.4rem + env(safe-area-inset-bottom,0px));border-radius:30px 30px 0 0;background:linear-gradient(180deg,#fff9f4,#f5ded3);box-shadow:0 -10px 40px rgba(10,0,6,.35),inset 0 1px 0 #fff;animation:folkUp .46s cubic-bezier(.22,1,.36,1) both}
+${R} #folkPage .wrap{box-sizing:border-box;width:100%;max-width:30rem;max-height:82vh;max-height:82dvh;min-height:48vh;overflow-y:auto;overscroll-behavior:contain;margin:0;padding:0 1rem calc(1.4rem + env(safe-area-inset-bottom,0px));border-radius:30px 30px 0 0;background:linear-gradient(180deg,#fff9f4,#f5ded3);box-shadow:0 -10px 40px rgba(10,0,6,.35),inset 0 1px 0 #fff;animation:folkUp .32s ease-out backwards}
 ${R} #folkPage .wrap::before{content:"";display:block;width:44px;height:5px;border-radius:9px;background:#d9b9ae;margin:.6rem auto .5rem}
 ${R} #folkPage header{position:sticky;top:0;z-index:2;padding:.35rem 0;background:#fff7f1}
 ${R} #folkPage h2::after{content:" 🎄"}
 ${R} #folkPage #folkClose:not(#z1){margin-left:auto;order:2;font-size:0!important;width:40px;height:40px;border-radius:50%!important;box-shadow:0 3px 10px rgba(90,30,20,.14)!important}
 ${R} #folkPage #folkClose::after{content:"✕";font-size:1rem}
 ${R} #folkPage :is(.total,ul){box-shadow:0 6px 18px rgba(110,40,30,.09)!important;background:#fffdfb!important;border:1px solid #fff!important}
-${R} #folkPage .total b:not(#z1){color:#a5121f!important;animation:folkPop .55s .2s cubic-bezier(.3,1.4,.5,1) both}
-${R} #folkPage .wrap>:not(header){animation:folkIn .4s ease both;animation-delay:.12s}
-${R} #folkPage li{animation:folkIn .35s ease both}
-${R} #folkPage li:nth-child(2){animation-delay:.05s}${R} #folkPage li:nth-child(3){animation-delay:.1s}${R} #folkPage li:nth-child(n+4){animation-delay:.15s}
+${R} #folkPage .total b:not(#z1){color:#a5121f!important;animation:none}
 ${R} #folkPage.leaving{animation:folkDim .24s ease reverse both}
 ${R} #folkPage.leaving .wrap{animation:folkDown .24s ease-in both}
 ${R} :is(#countdown,#liveBtn,#closer,#foldR,#backTree,#pop,#toast,nav.glass #links a[href],nav.glass #quick button):not(#z1):not(#z2):not(#z3){box-shadow:inset 0 -3px 7px rgba(170,90,70,.1),0 4px 12px rgba(30,6,6,.2),0 12px 28px rgba(30,6,6,.14)!important}
@@ -554,6 +557,8 @@ ${R} :is(#countdown,#liveBtn,#closer,#foldR,#backTree,#pop,#toast,nav.glass #lin
 @keyframes folkDim{from{opacity:0}to{opacity:1}}
 @keyframes folkIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 @keyframes folkPop{from{scale:.5;opacity:0}to{scale:1;opacity:1}}
+${R} #folkPage .wrap{scrollbar-width:thin;scrollbar-color:#d9b4a8 transparent;scrollbar-gutter:stable;contain:paint;transform:translateZ(0)}
+${R} #folkPage header:not(#z1){background:#fff8f2!important}
 @media (prefers-reduced-motion:reduce){#folkPage,#folkPage *{animation:none!important}}`;
   document.head.append(css);
   let timer;

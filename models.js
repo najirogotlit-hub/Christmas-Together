@@ -27,7 +27,8 @@ const Models = (() => {
   }
   function ell(c, r, col, o = {}) {
     const R = typeof r === 'number' ? [r, r, r] : r, a = o.rot || [0,0,0];
-    grid(o.nu || 18, o.nv || 12, (u, v) => { const t = u*Math.PI*2, f = (v - .5)*Math.PI, d = [Math.cos(f)*Math.cos(t), Math.sin(f), Math.cos(f)*Math.sin(t)];
+    const big = Math.max(...R) > .4;                  // large round bodies must read as true spheres
+    grid(big ? Math.max(o.nu || 0, 40) : o.nu || 18, big ? Math.max(o.nv || 0, 28) : o.nv || 12, (u, v) => { const t = u*Math.PI*2, f = (v - .5)*Math.PI, d = [Math.cos(f)*Math.cos(t), Math.sin(f), Math.cos(f)*Math.sin(t)];
       const p = rot(d.map((x, i) => x*R[i]), a), n = norm(rot(d.map((x, i) => x/R[i]), a)); return [p.map((x, i) => x + c[i]), n]; }, col);
   }
   function torus(c, R, r, col, o = {}) {
@@ -44,7 +45,7 @@ const Models = (() => {
     ell(a, r, col, { nu: 10, nv: 6 }); ell(b, r2, col, { nu: 10, nv: 6 });
   }
   // surface of revolution; profile is [radius, y] from bottom to top
-  function lathe(c, prof, col, seg = 22) {
+  function lathe(c, prof, col, seg = 32) {
     const nrm = i => { const a = prof[Math.max(0, i-1)], b = prof[Math.min(prof.length-1, i+1)], dr = b[0]-a[0], dy = b[1]-a[1], l = Math.hypot(dr, dy) || 1; return [dy/l, -dr/l]; };
     for (let i = 0; i < prof.length - 1; i++) grid(seg, 1, (u, v) => { const k = i + v, t = u*Math.PI*2, [r, h] = prof[k], [nr, ny] = nrm(k);
       return [[c[0] + Math.cos(t)*r, c[1] + h, c[2] + Math.sin(t)*r], [Math.cos(t)*nr, ny, Math.sin(t)*nr]]; }, typeof col === 'function' ? () => col(i) : col);
@@ -145,17 +146,29 @@ const Models = (() => {
     c+=vec3(1.,.95,.86)*smoothstep(.86,.97,dot(r,normalize(vec3(-.55,.5,.67))))*1.5;
     c+=vec3(1.,.66,.3)*pow(max(dot(r,normalize(vec3(.85,-.05,.5))),0.),10.)*.8;
     c+=vec3(.55,.7,1.)*smoothstep(.93,.99,dot(r,normalize(vec3(.55,.62,.55))))*.8; return c; }
+  // the crisp room a polished bauble mirrors: dark floor, bright horizon, two windows and a soft lamp
+  float shut=0.;                        // set by the tree: how far the curtains are drawn
+  float envSpin=0.;                    // set by the tree: where the ornament is, so its reflections slide as the tree turns
+  vec3 mirrorRoom(vec3 r){ float cs=cos(envSpin), sn=sin(envSpin); r=vec3(cs*r.x+sn*r.z, r.y, cs*r.z-sn*r.x); vec3 c=mix(vec3(.03,.015,.012), vec3(.34,.24,.2), smoothstep(-.75,-.05,r.y));
+    c=mix(c, vec3(.78,.74,.72), smoothstep(-.02,.1,r.y)*(1.-smoothstep(.16,.55,r.y))*.55); c=mix(c, vec3(.62,.54,.5), smoothstep(.5,.95,r.y));
+    vec2 w=vec2(r.x+.5, r.y-.42); float pane=smoothstep(.2,.16,abs(w.x))*smoothstep(.25,.21,abs(w.y))*step(0.,r.z);
+    c+=vec3(1.5)*(1.-shut)*pane*smoothstep(.006,.025,abs(w.x))*smoothstep(.006,.025,abs(w.y));
+    vec2 w2=vec2(r.x-.45, r.y-.3); c+=vec3(.55,.68,1.)*(1.-shut)*smoothstep(.16,.12,abs(w2.x))*smoothstep(.22,.18,abs(w2.y))*step(r.z,0.)*smoothstep(.006,.025,abs(w2.x));
+    c=mix(c, vec3(.30,.025,.045)*(.55+.45*sin(r.x*34.)), shut*smoothstep(.05,.25,r.y)*(1.-smoothstep(.6,.85,r.y)));  // red velvet where the windows were
+    c+=vec3(1.1)*smoothstep(.95,.985,dot(r,normalize(vec3(.62,.35,.7))));
+    c+=vec3(1.,.66,.3)*pow(max(dot(r,normalize(vec3(.85,-.15,.5))),0.),18.)*.9; return c; }
   vec3 surfaceLight(vec3 base, float mat, vec3 n, vec3 v, vec3 key, vec3 p){
     int m=int(mat+.5); vec3 r=reflect(-v,n); float d=clamp((dot(n,key)+.35)/1.35,0.,1.), f=pow(1.-max(dot(n,v),0.),3.), s=max(dot(r,key),0.);
-    if(m==1){ vec3 q=floor(p*30.); float g=h31(q), tw=pow(max(dot(normalize(n+(vec3(h31(q+1.),h31(q+2.),h31(q+3.))-.5)*1.5),normalize(key+v)),0.),18.);
-      return base*(.3+.68*d)*(.78+.42*g) + mix(base,vec3(1.),.6)*(tw*1.1+step(.94,g)*.35) + base*f*.4; }
-    if(m==2){ float g=n31(p*17.)*.6+n31(p*46.)*.4; return base*(.26+.8*d)*(.8+.4*g) + vec3(1.,.82,.6)*(pow(s,8.)*.07+f*.18); }
-    if(m==3){ float g=n31(p*40.); return base*(.16+.4*d) + base*studio(r)*(1.25+.2*g) + vec3(1.,.93,.75)*pow(s,40.)*.7; }
+    if(m==1){ vec3 q=floor(p*48.); float g=h31(q);                                    // fine, even glitter on a smooth ball
+      float tw=pow(max(dot(normalize(n+(vec3(h31(q+1.),h31(q+2.),h31(q+3.))-.5)*.9),normalize(key+v)),0.),24.);
+      return base*(.34+.72*d)*(.82+.36*g) + mix(base,vec3(1.),.7)*(tw*.8+step(.955,g)*.3)*clamp(.2+1.8*max(base.r,base.g),0.,1.) + base*f*.3 + vec3(1.)*pow(s,24.)*.22; }
+    if(m==2){ float g=n31(p*40.); return base*(.27+.8*d)*(.95+.1*g) + vec3(1.,.84,.66)*(pow(s,8.)*.07+f*.2); }
+    if(m==3){ return base*(.12+.22*d) + base*mirrorRoom(r)*1.35 + vec3(1.,.95,.82)*pow(s,80.)*.9 + mix(base,vec3(1.),.5)*f*.25; }
     if(m==4){ float rib=.5+.5*sin(p.y*58.+sin(atan(p.z,p.x)*26.)*1.6), g=n31(p*34.);
-      return base*(.28+.74*d)*(.78+.16*rib+.2*g) + mix(base,vec3(1.),.45)*pow(1.-max(dot(n,v),0.),1.8)*.34; }
-    if(m==5){ return base*(.2+.45*d) + studio(r)*(.28+f*.9) + base*pow(max(dot(n,v),0.),2.)*.22 + vec3(1.)*pow(s,90.)*1.1; }
-    float flake=h31(floor(p*60.));
-    return base*(.17+.68*d+.08*n.y)*(.97+.06*flake) + studio(r)*mix(base,vec3(1.),.55+.45*f)*(.2+.55*f) + vec3(1.)*pow(s,70.)*.8; }
+      return base*(.28+.74*d)*(.88+.08*rib+.08*g) + mix(base,vec3(1.),.45)*pow(1.-max(dot(n,v),0.),1.8)*.34; }
+    if(m==5){ return base*(.14+.35*d) + mirrorRoom(r)*(.22+f*.8) + base*mirrorRoom(r)*.5 + base*pow(max(dot(n,v),0.),2.)*.24 + vec3(1.)*pow(s,120.)*1.2; }
+    // polished metallic lacquer, like a real shop bauble
+    return base*(.24+.42*d) + base*mirrorRoom(r)*1.05 + mirrorRoom(r)*mix(base,vec3(1.),.35+.65*f)*(.07+.45*f) + vec3(1.)*pow(s,110.)*1.1; }
   `;
   const cache = {};
   function mesh(name, q = 1) {

@@ -608,8 +608,14 @@ html body #brandTitle{text-shadow:0 1px 3px rgba(20,30,60,.85),0 0 10px rgba(20,
 #gate form{display:flex;flex-direction:column;gap:.8rem;width:min(20rem,100%);padding:1.4rem;border-radius:24px;background:#fff8f2;color:#2b1a1d;text-align:center}
 #gate :is(h2,label){margin:0;color:#2b1a1d!important;text-shadow:none!important}
 #gate input{font:inherit;font-size:1rem;text-align:center;padding:.75rem;border-radius:14px;border:1px solid #e3c3b8;background:#fff;color:#2b1a1d}
+#gate{overflow:auto}#gateWho h3{margin:.2rem 0 .5rem;font-size:.85rem;font-weight:500;color:#6d4a4e!important;text-shadow:none!important;text-align:center}
+#gateList{list-style:none;margin:0;padding:0;max-height:min(11.5rem,30vh);overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;border-radius:16px;background:#fff;border:1px solid #efd9cf;text-align:left;scrollbar-width:thin;scrollbar-color:#d9b4a8 transparent}
+#gateList:empty{display:none}
+#gateList li{display:flex;justify-content:space-between;gap:.8rem;padding:.55rem .9rem;border-bottom:1px solid #f3e4dc;color:#2b1a1d;font-size:.9rem;overflow-wrap:anywhere}#gateList li:last-child{border:0}
+#gateList small{white-space:nowrap;color:#8d6a6e}
 #gate button{font:inherit;font-weight:600;padding:.75rem;border:0;border-radius:99px;background:#b3202e!important;color:#fff!important;cursor:pointer}
 #eventBox{display:none!important}
+#memberList li.on>span::before,#folkPage li.on>span::before,#gateList li.on>span::before{content:"";display:inline-block;width:.6em;height:.6em;margin-right:.45em;border-radius:50%;background:#21a35a;box-shadow:0 0 0 3px rgba(33,163,90,.2)}
 </style>
 </head>
 <body data-view="">
@@ -814,7 +820,7 @@ const Village = (() => {
   const dot = (a, b) => a[0]*b[0] + a[1]*b[1] + a[2]*b[2];
   const len = a => Math.hypot(...a);
   // material ids, matched in the fragment shader
-  const M = { plain: 0, snow: 1, wood: 2, plaster: 3, window: 4, cloth: 6, roof: 7, stone: 8, glow: 9, pine: 10, plaza: 11, street: 12, far: 13, brick: 14, view: 15 };
+  const M = { plain: 0, snow: 1, wood: 2, plaster: 3, window: 4, cloth: 6, roof: 7, stone: 8, glow: 9, pine: 10, plaza: 11, street: 12, far: 13, brick: 14, view: 15, drape: 16, log: 17, knit: 18, paper: 19, leather: 20, paint: 21, rug: 22, hearth: 23, mantel: 24 };
   const WARM = [1, .62, .28];
 
   function builder(seed) {
@@ -1025,9 +1031,13 @@ const Village = (() => {
     b.lamp([0, 2.4, 1.2], [1, .66, .32], 1.7, 8.5);
     // floor boards and a round rug
     for (let i = 0; i < 58; i++) bx(-22 + i*.78, -.02, 2, .75, .03, 22, ['#4a2616', '#57301c', '#432213', '#52291a'][(i*7) % 4], M.wood, { step: 1.6 });
-    for (const [r, y, c] of [[3.7, .02, '#7a1620'], [3.3, .035, '#a8242e'], [2.2, .045, '#8d1a26']]) b.cone(W, [0, y - .02, 0], r, r - .04, .02, hex(c), M.cloth, 40);
+    for (const [r, y, c] of [[3.7, .02, '#7a1620'], [3.3, .035, '#a8242e'], [2.2, .045, '#8d1a26']]) b.cone(W, [0, y - .02, 0], r, r - .04, .02, hex(c), M.rug, 64);
     // navy walls with wainscot and mouldings
-    bx(0, 0, FZ - .5, 48, 22, .4, '#8ea6cc', M.plain, { step: 1.3 });
+    bx(0, 0, FZ - .5, 48, 22, .4, '#8ea6cc', M.paper, { step: 1.3 });
+    for (let i = -14; i <= 14; i++) { const x = i*1.15;                         // raised wainscot panels
+      if (Math.abs(x + 9.4) < 2.7) continue;
+      for (const y of [.5, 1.82]) bx(x, y, FZ - .1, .86, .06, .08, '#e6edf8');
+      for (const dx of [-.4, .4]) bx(x + dx, .5, FZ - .1, .06, 1.36, .08, '#e6edf8'); }
     bx(0, 0, FZ - .22, 48, 2.1, .16, '#9fb4d4', M.plain, { step: 1.3 });
     bx(0, 2.1, FZ - .12, 48, .14, .2, '#e6edf8', M.plain, { step: 1.3 });
     bx(0, 0, FZ - .08, 48, .28, .2, '#7d8bab', M.plain, { step: 2 });
@@ -1048,40 +1058,48 @@ const Village = (() => {
       for (const y of [y0 + 1.65, y0 + 3.3, y1]) bx(cx, y, z + .05, 2*hw, .09, .08, cream);
       bx(cx, y0 - .24, z + .22, 2*hw + .6, .24, .5, cream);
       // velvet curtains in folds, with a gold rail
-      for (const s of [-1, 1]) for (let i = 0; i < 4; i++) { const x = cx + s*(hw + .26 + i*.2); b.cone(W, [x, .3, FZ + .02 + (i % 2)*.1], .17, .13, 9.3, hex(i % 2 ? '#a81c2c' : '#7d1220'), M.cloth, 10); }
+      for (const s of [-1, 1]) for (let i = 0; i < 7; i++) { const x = cx + s*(hw + .26 + i*.1); b.cone(W, [x, .3, FZ + .02 + (i % 2)*.09], .15, .115, 9.3, hex(i % 2 ? '#a81c2c' : '#7d1220'), M.drape, 12); }
       bx(cx, 9.62, FZ + .1, 2*hw + 2.4, .12, .16, '#d3a64c');
     }
     // fireplace with mantel, stockings, candles and flames
     const fx = -9.4;
-    for (const s of [-1, 1]) bx(fx + s*1.7, 0, FZ + .6, 1.0, 3.1, 1.2, '#2b2230', M.plain, { step: .8 });
-    bx(fx, 2.35, FZ + .6, 2.6, .75, 1.2, '#2b2230'); bx(fx, 0, FZ + .1, 2.5, 2.4, .2, '#120a08');
+    for (const s of [-1, 1]) bx(fx + s*1.7, 0, FZ + .6, 1.0, 3.1, 1.2, '#8a4632', M.hearth, { step: .8 });
+    bx(fx, 2.35, FZ + .6, 2.6, .75, 1.2, '#8a4632', M.hearth); bx(fx, 0, FZ + .1, 2.5, 2.4, .2, '#120a08');
     for (const [dx, c] of [[-1.15, '#c8923c'], [1.15, '#c8923c']]) bx(fx + dx, 0, FZ + 1.22, .1, 2.35, .08, c);
     bx(fx, 2.3, FZ + 1.22, 2.4, .1, .08, '#c8923c');
-    bx(fx, 3.1, FZ + .75, 4.8, .22, 1.7, cream); bx(fx, 0, FZ + 1.5, 4.8, .16, 1.2, '#4b4652', M.stone);
-    for (let i = 0; i < 3; i++) bx(fx + (i - 1)*.35, .2 + (i === 1 ? .18 : 0), FZ + .8, 1.1, .2, .25, '#4a2c1a', M.wood);
-    for (let i = 0; i < 34; i++) { const x = fx + b.rr(-.8, .8), y = .45 + b.rr(0, 1.1) * (1 - Math.abs(x - fx)); b.glow([x, y, FZ + 1.0], [1, b.rr(.45, .75), .18], b.rr(.55, 1.1)); }
+    bx(fx, 3.12, FZ + .75, 4.8, .2, 1.7, '#6a3a20', M.mantel); bx(fx, 3.0, FZ + .7, 4.55, .12, 1.5, '#4e2814', M.mantel);
+    for (const dx of [-2.05, 2.05]) bx(fx + dx, 2.66, FZ + 1.28, .2, .34, .18, '#4e2814', M.mantel); bx(fx, 0, FZ + 1.5, 4.8, .16, 1.2, '#4b4652', M.stone);
+    for (const [x0, y0, z0, x1, y1, z1] of [[-.95, .3, .72, .55, .36, 1.0], [-.5, .3, 1.02, .98, .34, .74], [-.7, .55, .86, .72, .68, .9]])
+      for (let i = 0; i <= 12; i++) { const k = i/12; b.ball(W, [fx + x0 + (x1 - x0)*k, y0 + (y1 - y0)*k, FZ + z0 + (z1 - z0)*k], .14 + b.rr(-.012, .012), hex('#2c1a10'), M.log, 7, 10); }
+    for (let i = 0; i < 40; i++) b.ball(W, [fx + b.rr(-.95, .95), .17, FZ + b.rr(.55, 1.25)], b.rr(.05, .1), hex('#1c0e08'), M.log, 5, 7);
+    bx(fx, .02, FZ + .85, 2.4, .12, 1.0, '#140b08');
+    for (let i = 0; i < 5; i++) b.glow([fx + (i - 2)*.34, .55, FZ + 1.3], [.5, .19, .04], 1.5);
     b.lamp([fx, 1.1, FZ + 1.9], [1, .55, .2], 3, 11);
-    for (const [dx, c] of [[-1.3, '#a8202a'], [0, '#1f6b43'], [1.3, '#a8202a']]) { const x = fx + dx, z = FZ + 1.7;
-      b.cone(W, [x, 1.95, z], .24, .27, .95, hex(c), M.cloth, 14); b.ball(W, [x, 1.95, z], .25, hex(c), M.cloth, 8, 14); b.ball(W, [x + .22, 1.86, z], .23, hex('#efe6d4'), M.cloth, 8, 14);
-      b.cone(W, [x, 2.85, z], .31, .31, .24, hex('#f2ead8'), M.cloth, 14); }
+    for (const [dx, c] of [[-1.3, '#a8202a'], [0, '#1f6b43'], [1.3, '#a8202a']]) { const x = fx + dx, z = FZ + 1.74;
+      b.cone(W, [x, 2.02, z], .2, .25, .86, hex(c), M.knit, 20);
+      for (let i = 0; i <= 8; i++) { const k = i/8; b.ball(W, [x + k*.36, 2.04 - Math.sin(k*1.5)*.13, z], .21 - k*.035, hex(i < 2 || i > 6 ? '#efe6d4' : c), M.knit, 9, 14); }
+      for (let i = 0; i < 46; i++) { const t = i*2.39996, y = 2.86 + (i % 5)*.055; b.ball(W, [x + Math.cos(t)*.25, y, z + Math.sin(t)*.2], .085, hex('#f4efe2'), M.knit, 6, 8); }
+      bx(x - .2, 3.05, z + .05, .035, .12, .035, '#d3a64c'); }
     for (const [dx, h] of [[-2, .8], [-1.6, .5], [1.75, .95]]) { b.cone(W, [fx + dx, 3.32, FZ + 1], .1, .1, h, hex('#f4e8cc'), 0, 10); b.glow([fx + dx, 3.4 + h, FZ + 1], [1, .72, .3], .6); b.lamp([fx + dx, 3.5 + h, FZ + 1.3], [1, .65, .3], .5, 3.5); }
     // wreath above the mantel
     const wy = 5.7;
-    for (let i = 0; i < 64; i++) { const a = i/64*TAU, r = 1.0 + b.rr(-.13, .13); b.ball(W, [fx + Math.cos(a)*r, wy + Math.sin(a)*r, FZ + b.rr(-.12, .08)], b.rr(.17, .25), hex(['#1f5128', '#2b6a31', '#184220'][i % 3]), M.pine, 5, 8); }
-    for (let i = 0; i < 12; i++) { const a = i/12*TAU + .2; b.ball(W, [fx + Math.cos(a)*1.02, wy + Math.sin(a)*1.02, FZ + .22], .12, hex(i % 3 ? '#c4213f' : '#e2a93b'), 0, 8, 12); }
+    for (let i = 0; i < 1500; i++) { const a = i/1500*TAU + b.rr(-.03, .03), r = 1.0 + b.rr(-.17, .17), zz = FZ + b.rr(-.06, .2),
+      d = a + Math.PI/2 + b.rr(-1.15, 1.15), L = b.rr(.17, .34), x = fx + Math.cos(a)*r, y = wy + Math.sin(a)*r, nx = -Math.sin(d)*.022, ny = Math.cos(d)*.022;
+      b.tri([x - nx, y - ny, zz], [x + nx, y + ny, zz], [x + Math.cos(d)*L, y + Math.sin(d)*L, zz + b.rr(0, .12)], hex(['#16401f', '#1f5a2b', '#2c7036', '#3d8444', '#12331b'][i % 5]), M.plain); }
+    for (let i = 0; i < 20; i++) { const a = i/20*TAU + .35; for (let j = 0; j < 3; j++) b.ball(W, [fx + Math.cos(a)*(.98 + (j - 1)*.07), wy + Math.sin(a)*.98 + (j % 2)*.08, FZ + .26], .055, hex('#b8101f'), 0, 8, 10); }
+    for (let i = 0; i < 12; i++) { const a = i/12*TAU + .2; if (i % 3 === 0) b.ball(W, [fx + Math.cos(a)*1.02, wy + Math.sin(a)*1.02, FZ + .3], .13, hex('#e2a93b'), 0, 12, 18); }
     for (const s of [-1, 1]) { b.ball(W, [fx + s*.3, wy - 1.05, FZ + .28], .26, hex('#c4213f'), M.cloth, 8, 12, .6); bx(fx + s*.22, wy - 1.9, FZ + .22, .18, .75, .06, '#c4213f', M.cloth); }
     // framed winter pictures
     for (const [x, y, w, h] of [[8.4, 4.6, 1.6, 2.1], [10.4, 5.8, 1.4, 1.2], [10.4, 4.1, 1.4, 1.3]]) {
-      bx(x, y, FZ - .18, w, h, .12, '#c99a46'); bx(x, y + .1, FZ - .1, w - .2, h - .2, .04, '#efe6d2');
-      bx(x, y + .18, FZ - .06, w - .36, (h - .36)*.55, .03, '#6b6fa8'); bx(x, y + .18 + (h - .36)*.55, FZ - .06, w - .36, (h - .36)*.45, .03, '#e8a884');
-      bx(x, y + .18, FZ - .03, w - .36, (h - .36)*.18, .03, '#eef3fb');
-      for (const dx of [-.28, .05, .3]) b.cone(W, [x + dx*w*.6, y + .3, FZ], .14, 0, h*.35, hex('#1f4a3a'), 0, 8); }
+      bx(x, y, FZ - .18, w, h, .12, '#c99a46'); bx(x, y + .1, FZ - .1, w - .2, h - .2, .04, '#efe6d2'); bx(x, y + .19, FZ - .06, w - .38, h - .38, .04, '#8aa0c8', M.paint);
+    }
     // leather armchair with a cushion
     const g = W.sub([8.2, 0, -4.2], -.55), leather = hex('#7a3320'), dk = hex('#5c2416');
-    b.box(g, [0, .35, 0], [2.3, .8, 1.9], leather, 0, { step: .5 }); b.box(g, [0, 1.1, -.75], [2.3, 1.9, .55], leather, 0, { step: .5 });
-    for (const s of [-1, 1]) { b.box(g, [s*1.2, .35, 0], [.5, 1.35, 1.95], dk, 0, { step: .5 }); b.ball(g, [s*1.2, 1.7, 0], .32, leather, 0, 8, 12); for (const z of [-.7, .7]) b.cone(g, [s*1.05, 0, z], .09, .12, .36, hex('#2a150c'), M.wood, 8); }
-    for (let i = 0; i < 7; i++) b.ball(g, [-.9 + i*.3, 3.0, -.75], .27, leather, 0, 8, 12);
-    b.box(g, [0, 1.15, .1], [1.75, .25, 1.4], hex('#8c3d27')); b.ball(g, [.05, 1.8, -.3], .55, hex('#1f6b43'), M.cloth, 10, 16, .85);
+    b.box(g, [0, .35, 0], [2.3, .8, 1.9], leather, M.leather, { step: .5 }); b.box(g, [0, 1.1, -.75], [2.3, 1.9, .55], leather, M.leather, { step: .5 });
+    for (const s of [-1, 1]) { b.box(g, [s*1.2, .35, 0], [.5, 1.35, 1.95], dk, M.leather, { step: .5 }); b.ball(g, [s*1.2, 1.7, 0], .32, leather, M.leather, 8, 12); for (const z of [-.7, .7]) b.cone(g, [s*1.05, 0, z], .09, .12, .36, hex('#2a150c'), M.wood, 8); }
+    for (let i = 0; i < 7; i++) b.ball(g, [-.9 + i*.3, 3.0, -.75], .27, leather, M.leather, 8, 12);
+    b.box(g, [0, 1.15, .1], [1.75, .25, 1.4], hex('#8c3d27'), M.leather);
+    for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) b.ball(g, [-.66 + i*.44, 1.7 + j*.4, -.45], .045, hex('#2a1008'), 0, 6, 8); b.ball(g, [.05, 1.8, -.3], .55, hex('#1f6b43'), M.cloth, 10, 16, .85);
     b.lamp([7.5, 4, -2], [1, .7, .42], 1.0, 8); b.lamp([-5, 6, -2], [.7, .75, 1], .6, 9);
     // string of warm lights along the wall and drifting dust
     b.garland([-12, 10.1, FZ + .1], [0, 10.1, FZ + .1], .7, 22); b.garland([0, 10.1, FZ + .1], [12, 10.1, FZ + .1], .7, 22);
@@ -1541,7 +1559,7 @@ const Tree = (() => {
   const weak = (navigator.deviceMemory || 8) <= 4 || (navigator.hardwareConcurrency || 8) <= 4;
   const gl = cv.getContext('webgl2', { antialias: !weak, alpha: true, premultipliedAlpha: true, powerPreference: 'high-performance' });
   const SLOT_N = 64;
-  if (!gl) { document.getElementById('nogl').hidden = false; return { SLOT_N, ok: false, setWishes(){}, setLights(){}, on(){}, view(){}, frame(){}, focusSlot(){}, select(){}, mark(){}, freeSlots: () => [], setPeople(){}, dress(){}, closeUp(){}, hello(){}, greet(){}, spin(){}, turn(){}, zoom(){}, walk(){}, stall(){}, reset(){}, info: () => ({}) }; }
+  if (!gl) { document.getElementById('nogl').hidden = false; return { SLOT_N, ok: false, setWishes(){}, setLights(){}, curtain: () => false, on(){}, view(){}, frame(){}, focusSlot(){}, select(){}, mark(){}, freeSlots: () => [], setPeople(){}, dress(){}, closeUp(){}, hello(){}, greet(){}, spin(){}, turn(){}, zoom(){}, walk(){}, stall(){}, reset(){}, info: () => ({}) }; }
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   let seed = 25; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   const rr = (a, b) => a + rnd() * (b - a);
@@ -1564,12 +1582,13 @@ const Tree = (() => {
   const mesh = program(`
   layout(location=0) in vec3 aP; layout(location=1) in vec3 aN;
   layout(location=2) in mat4 aM; layout(location=6) in vec4 aC; layout(location=7) in vec3 aG; layout(location=8) in vec3 aV; layout(location=9) in vec4 aT;
-  uniform mat4 uVP; uniform mat4 uModel; uniform float uSway, uSwing, uFlutter, uT;
+  uniform mat4 uVP; uniform mat4 uModel; uniform float uSway, uSwing, uFlutter, uT, uWob;
   uniform vec3 uForce; // branch bend, sideways swing, outward swing
   vec3 bend(vec3 p){ float h=clamp((p.y-.5)/4.5,0.,1.); return vec3(p.z,0.,-p.x)*uForce.x*(.35+h); }
   // rigid pendulum: rotate a point about the knot p, so ornaments keep their shape
   vec3 swing(vec3 p, vec3 q){ float r=max(length(p.xz),.001); vec3 u=vec3(p.z,0.,-p.x)/r, w=vec3(p.x,0.,p.z)/r, d=q-p;
-    float s=uForce.y*(1.+.2*sin(p.x*7.+p.z*5.)), c=uForce.z;
+    float own=fract(sin(p.x*12.9+p.y*4.1+p.z*7.7)*437.58), beat=5.+2.6*own;
+    float s=uForce.y*(1.+.35*(own-.5))+uWob*sin(uT*beat+own*6.283), c=uForce.z*(.82+.36*own)+uWob*.55*sin(uT*beat*.83+own*17.);
     float a=dot(d,u), b=dot(d,w), y=d.y;
     float a1=a*cos(s)-y*sin(s), y1=a*sin(s)+y*cos(s);
     float b1=b*cos(c)-y1*sin(c), y2=b*sin(c)+y1*cos(c);
@@ -1584,17 +1603,25 @@ const Tree = (() => {
       l.xz += vec2(l.z,-l.x)/max(r,.001)*sin(uT*6.3+ph*1.7)*uFlutter*.7*tip; }
     vec4 w = uModel*vec4(l,1.);
     vW=w.xyz; vL=aP; vN=mat3(m)*(aN/vec3(dot(m[0].xyz,m[0].xyz),dot(m[1].xyz,m[1].xyz),dot(m[2].xyz,m[2].xyz))); vC=vec4(mix(aT.rgb,aC.rgb,mod(aT.a,2.)),aC.a); vMt=floor(aT.a*.5+.01); vG=aG; gl_Position=uVP*w; }`, `
-  in vec3 vN, vW, vL, vG; in vec4 vC; in float vMt; uniform vec3 uEye; uniform int uMode; uniform float uT; uniform vec3 uSunDir, uSunCol, uAmbCol; uniform float uNight, uDusk; out vec4 o;
+  in vec3 vN, vW, vL, vG; in vec4 vC; in float vMt; uniform vec3 uEye; uniform int uMode; uniform float uT; uniform vec3 uSunDir, uSunCol, uAmbCol; uniform float uNight, uDusk, uShut; out vec4 o;
   float hash(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
   float noise(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f);
     return mix(mix(hash(i),hash(i+vec2(1,0)),f.x), mix(hash(i+vec2(0,1)),hash(i+1.),f.x), f.y); }
   vec3 env(vec3 r){
     vec3 c = mix(vec3(.05,.06,.10), vec3(.16,.32,.58), smoothstep(-.5,.7,r.y));
     c += vec3(1.,.72,.38)*pow(max(0.,dot(r,normalize(vec3(.7,.15,.7)))),24.)*1.3;
-    c += vec3(.65,.82,1.)*pow(max(0.,dot(r,normalize(vec3(-.55,.65,.5)))),90.)*2.6;
+    c += vec3(.65,.82,1.)*pow(max(0.,dot(r,normalize(vec3(-.55,.65,.5)))),90.)*2.6*(1.-.9*uShut);
     float s = noise(r.xy*14.+r.z*9.); c += vec3(1.,.75,.4)*smoothstep(.78,.95,s)*.6;
     return c; }
 ` + Models.LOOK + `
+  // lamps that stay put in the room: their glints travel over an ornament as it moves past them
+  vec3 lamps(vec3 base, vec3 r){ vec3 c=vec3(0.);
+    c += vec3(1.,.96,.9)*pow(max(dot(r,normalize(vec3(-3.,4.2,4.5)-vW)),0.),180.)*1.2;
+    c += mix(vec3(1.,.62,.25),base,.25)*pow(max(dot(r,normalize(vec3(3.6,1.8,3.2)-vW)),0.),90.)*.9;
+    c += vec3(.55,.72,1.)*pow(max(dot(r,normalize(vec3(1.2,5.5,2.4)-vW)),0.),260.)*.8*(1.-uShut);
+    c += vec3(1.,.8,.45)*pow(max(dot(r,normalize(vec3(-2.2,.4,3.8)-vW)),0.),320.)*1.1;
+    c += vec3(1.,.42,.07)*pow(max(dot(r,normalize(vec3(-9.4,1.1,-1.)-vW)),0.),22.)*(.45+.3*sin(uT*9.)*sin(uT*5.3+1.));
+    return c; }
   void main(){
     vec3 n=normalize(vN), v=normalize(uEye-vW); vec3 moon=normalize(vec3(-.5,.7,.55)); vec3 c; float a=1.;
     if(uMode==0){ if(dot(n,v)<0.) n=-n;
@@ -1612,11 +1639,13 @@ const Tree = (() => {
         base=mix(base, vec3(1.,.9,.66), max(band, dots*.85)); }
       vec3 r=reflect(-v,n); float f=pow(1.-max(dot(n,v),0.),3.);
       float d=max(dot(n,moon),0.);
-      c = base*(.18+d*.45+max(n.y,0.)*.12) + env(r)*mix(base*1.15+.08, vec3(1.), f*.7)*(vC.a) + vC.rgb*vG*.8;
+      c = lamps(base, r)*vC.a + base*(.18+d*.45+max(n.y,0.)*.12) + env(r)*mix(base*1.15+.08, vec3(1.), f*.7)*(vC.a) + vC.rgb*vG*.8;
       c += vec3(1.)*pow(max(dot(r,moon),0.),60.)*.8;
     } else if(uMode==6){
+      envSpin = atan(vW.x, vW.z)*1.6; shut = uShut;
       c = surfaceLight(vC.rgb, vMt, n, v, normalize(vec3(-.4,.6,.7)), vL) + vC.rgb*vG*.5;
-      c *= .8;
+      c *= mix(.94, .86, uShut);
+      int m6=int(vMt+.5); if(m6!=2 && m6!=4) c += lamps(vC.rgb, reflect(-v,n))*(m6==1 ? .5 : 1.);
     } else if(uMode==5){
       if(dot(n,v)<0.) n=-n;
       vec3 key=normalize(vec3(-.45,.7,.6)); float w=clamp((dot(n,key)+.55)/1.55,0.,1.);
@@ -1688,12 +1717,13 @@ const Tree = (() => {
     c=c/(1.+max(c-vec3(.45),0.)*.95); c=c*vec3(1.02,.99,.965)+vec3(.008,.005,.004); c=max(mix(vec3(dot(c,vec3(.3,.59,.11))),c,1.02),0.); o=vec4(c*a,a); }`);
   const glow = program(`
   layout(location=0) in vec3 aP; layout(location=1) in vec4 aI; layout(location=2) in float aDrop; out float vStar;
-  uniform mat4 uVP; uniform mat4 uModel; uniform float uH, uT; uniform vec3 uPal[5];
+  uniform mat4 uVP; uniform mat4 uModel; uniform float uH, uT, uWob; uniform vec3 uPal[5];
   uniform vec3 uForce; // branch bend, sideways swing, outward swing
   vec3 bend(vec3 p){ float h=clamp((p.y-.5)/4.5,0.,1.); return vec3(p.z,0.,-p.x)*uForce.x*(.35+h); }
   // rigid pendulum: rotate a point about the knot p, so ornaments keep their shape
   vec3 swing(vec3 p, vec3 q){ float r=max(length(p.xz),.001); vec3 u=vec3(p.z,0.,-p.x)/r, w=vec3(p.x,0.,p.z)/r, d=q-p;
-    float s=uForce.y*(1.+.2*sin(p.x*7.+p.z*5.)), c=uForce.z;
+    float own=fract(sin(p.x*12.9+p.y*4.1+p.z*7.7)*437.58), beat=5.+2.6*own;
+    float s=uForce.y*(1.+.35*(own-.5))+uWob*sin(uT*beat+own*6.283), c=uForce.z*(.82+.36*own)+uWob*.55*sin(uT*beat*.83+own*17.);
     float a=dot(d,u), b=dot(d,w), y=d.y;
     float a1=a*cos(s)-y*sin(s), y1=a*sin(s)+y*cos(s);
     float b1=b*cos(c)-y1*sin(c), y2=b*sin(c)+y1*cos(c);
@@ -1715,36 +1745,39 @@ const Tree = (() => {
     float core=smoothstep(.3,.14,d), halo=pow(1.-d,3.2)*.42;
     vec3 c=vC*(core*.95+halo*1.05)+vec3(.42,.34,.14)*core; o=vec4(c, clamp(core+halo,0.,1.)*.42); }`);
   const picProg = program(`
-  layout(location=0) in vec3 aP; uniform mat4 uVP, uModel, uM; uniform vec3 uV, uForce; out vec3 vL; out vec3 vN; out vec3 vW;
+  layout(location=0) in vec3 aP; uniform mat4 uVP, uModel, uM; uniform vec3 uV, uForce; uniform float uT, uWob; out vec3 vL; out vec3 vN; out vec3 vW;
   vec3 bend(vec3 p){ float h=clamp((p.y-.5)/4.5,0.,1.); return vec3(p.z,0.,-p.x)*uForce.x*(.35+h); }
   vec3 swing(vec3 p, vec3 q){ float r=max(length(p.xz),.001); vec3 u=vec3(p.z,0.,-p.x)/r, w=vec3(p.x,0.,p.z)/r, d=q-p;
-    float s=uForce.y*(1.+.2*sin(p.x*7.+p.z*5.)), c=uForce.z; float a=dot(d,u), b=dot(d,w), y=d.y;
+    float own=fract(sin(p.x*12.9+p.y*4.1+p.z*7.7)*437.58), beat=5.+2.6*own;
+    float s=uForce.y*(1.+.35*(own-.5))+uWob*sin(uT*beat+own*6.283), c=uForce.z*(.82+.36*own)+uWob*.55*sin(uT*beat*.83+own*17.); float a=dot(d,u), b=dot(d,w), y=d.y;
     float a1=a*cos(s)-y*sin(s), y1=a*sin(s)+y*cos(s); float b1=b*cos(c)-y1*sin(c), y2=b*sin(c)+y1*cos(c);
     return p+u*a1+w*b1+vec3(0.,y2,0.); }
   void main(){ vec3 l=(uM*vec4(vec3(0.,-.12,0.)+aP*.695,1.)).xyz; l=swing(uV,l)+bend(uV); vL=aP; vN=mat3(uModel)*mat3(uM)*aP; vec4 w=uModel*vec4(l,1.); vW=w.xyz; gl_Position=uVP*w; }`, `
-  in vec3 vL, vN, vW; uniform sampler2D uTex; uniform vec3 uEye; out vec4 o;
+  in vec3 vL, vN, vW; uniform sampler2D uTex; uniform vec3 uEye, uTint; uniform float uShut; out vec4 o;
   // what a glass bauble mirrors in this room: dark floor, warm walls, a cool window, a lamp and tree lights
   vec3 room(vec3 d){
     vec3 c=mix(vec3(.10,.05,.03), vec3(.42,.27,.20), smoothstep(-.6,.05,d.y)); c=mix(c, vec3(.55,.66,.90), smoothstep(.15,.9,d.y));
     vec2 w=vec2(d.x+.52, d.y-.42);                                   // window with its cross bars
     float pane=smoothstep(.23,.17,abs(w.x))*smoothstep(.28,.22,abs(w.y))*step(0.,d.z);
-    c+=vec3(.95,.98,1.)*pane*smoothstep(.008,.03,abs(w.x))*smoothstep(.008,.03,abs(w.y));
+    c+=vec3(.95,.98,1.)*(1.-uShut)*pane*smoothstep(.008,.03,abs(w.x))*smoothstep(.008,.03,abs(w.y));
     c+=vec3(1.,.72,.38)*pow(max(dot(d,normalize(vec3(.75,-.15,.55))),0.),60.)*1.4;
     for(int i=0;i<5;i++){ float k=float(i); vec3 l=normalize(vec3(-.7+k*.35, -.5+.12*sin(k*2.3), .55)); c+=vec3(1.,.82,.45)*pow(max(dot(d,l),0.),900.)*1.6; }
     return c; }
-  void main(){ float r=length(vL.xy); if(vL.z<0.||r>.9) discard;
+  void main(){ float r=length(vL.xy); if(vL.z<0.||r>.92) discard;
     vec3 n=normalize(vN), v=normalize(uEye-vW), rf=reflect(-v,n);
     float facing=clamp(dot(n,v),0.,1.), fres=.04+.96*pow(1.-facing,4.);
-    vec2 q=vL.xy/.83; q*=.88+.12*dot(q,q);                            // the curve of the glass magnifies the middle
-    vec3 pic=texture(uTex, vec2(.5+q.x*.5, .5-q.y*.5), -.6).rgb;
-    pic*=.9+.14*max(dot(n,normalize(vec3(-.4,.6,.7))),0.);
-    pic*=1.-.28*smoothstep(.55,1.,length(q));                          // the picture sinks away toward the edge
+    vec2 q=vL.xy/.92; q*=.86+.14*dot(q,q);                            // the curve of the glass magnifies the middle
+    vec3 pic=texture(uTex, vec2(.5+q.x*.47, .5-q.y*.47), -.6).rgb;     // cropped a little tighter than the stored square
+    float light=max(dot(n,normalize(vec3(-.4,.6,.7))),0.);
+    pic*=.82+.26*light;                                               // lit like the ball around it
+    // printed into the glass: the picture takes on the ball's colour and melts away before the rim
+    pic=mix(pic, uTint*(.35+1.1*dot(pic,vec3(.3,.59,.11))), smoothstep(.45,.9,r)*.85+.06);
+    float a=1.-smoothstep(.56,.92,r);
     vec3 env=room(rf);
-    vec3 c=mix(pic, env, clamp(fres*.9,0.,.75)) + env*.13*(1.-fres);
-    if(r>.83){ float t=(r-.83)/.07; c=mix(vec3(.55,.36,.10), vec3(1.,.84,.45), sin(t*3.14159))+env*.35; }   // rounded gold bezel
+    vec3 c=mix(pic, env, clamp(fres*.8,0.,.6)) + env*.12*(1.-fres);
     float key=max(dot(rf,normalize(vec3(-.38,.52,.76))),0.);
     c+=vec3(1.)*(pow(key,260.)*.9+pow(key,28.)*.14);
-    o=vec4(min(c,vec3(1.)),1.); }`);
+    o=vec4(min(c,vec3(1.))*a,a); }`);
   const textures = new Map(); let pics = [];
   const textureOf = url => { if (textures.has(url)) return textures.get(url); const entry = { tex: null }; textures.set(url, entry);
     const img = new Image(); img.onload = () => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img); gl.generateMipmap(gl.TEXTURE_2D); entry.tex = t; dirty = true; kick(); }; img.src = url; return entry; };
@@ -1826,7 +1859,7 @@ const Tree = (() => {
   const topStar = batch(topG, 4);
   const bulbs = batch(sphere(8, 10), 7);
   const dStar = batch(starG, 5), dHeart = batch(heartG, 5), dBell = batch(bellG, 5);
-  const modelBatch = name => { const g = Models.mesh(name, matchMedia('(pointer:coarse)').matches ? .4 : .52), b = batch(g, 6); gl.bindVertexArray(b.vao); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(g.T), gl.STATIC_DRAW); gl.enableVertexAttribArray(9); gl.vertexAttribPointer(9, 4, gl.FLOAT, false, 0, 0); return b; };
+  const modelBatch = name => { const g = Models.mesh(name, matchMedia('(pointer:coarse)').matches ? .8 : 1), b = batch(g, 6); gl.bindVertexArray(b.vao); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(g.T), gl.STATIC_DRAW); gl.enableVertexAttribArray(9); gl.vertexAttribPointer(9, 4, gl.FLOAT, false, 0, 0); return b; };
   const KINDS = ['ball','star','heart','bell','box','stripe','dots','globe','medal','ginger','cane','tree','flake','icicle','sock','mitten','snowman'];
   const hungModels = KINDS.map(modelBatch), decoModels = KINDS.map(modelBatch);
   const wires = batch(cordG, 1), deco = hungModels, hung = new Set([dStar, dHeart, dBell, balls, caps, strings, cones, wishCaps, wishStrings, ...deco, ...decoModels]), swayed = new Set([needles, core, beads, wires, bulbs, ...hung]);
@@ -2016,9 +2049,12 @@ const Tree = (() => {
   }
   const land = program(`
   layout(location=0) in vec3 aP; layout(location=1) in vec3 aN; layout(location=2) in vec3 aC; layout(location=3) in vec3 aL; layout(location=4) in vec2 aU; layout(location=5) in float aM;
-  uniform mat4 uVP, uModel; out vec3 vS, vW, vN, vC, vL; out vec2 vU; flat out int vM;
-  void main(){ vS=aP; vec4 w=uModel*vec4(aP,1.); vW=w.xyz; vN=aN; vC=aC; vL=aL; vU=aU; vM=int(aM+.5); gl_Position=uVP*w; }`, `
-  in vec3 vS, vW, vN, vC, vL; in vec2 vU; flat in int vM; uniform vec3 uEye; uniform float uT, uCut; uniform vec3 uSunDir, uSunCol, uAmbCol; uniform float uNight, uDusk; out vec4 o;` + SKY + `
+  uniform mat4 uVP, uModel; uniform float uShut; out vec3 vS, vW, vN, vC, vL; out vec2 vU; flat out int vM;
+  void main(){ vS=aP; vec3 at=aP;
+    if(int(aM+.5)==16){ float cx=aP.x<0.?-3.75:3.75, dx=aP.x-cx, a=abs(dx);   // each curtain stretches from its side to the middle
+      at.x=cx+sign(dx)*mix(a, max(a-1.64,0.)*2.95, uShut); at.z+=uShut*.24; }
+    vec4 w=uModel*vec4(at,1.); vW=w.xyz; vN=aN; vC=aC; vL=aL; vU=aU; vM=int(aM+.5); gl_Position=uVP*w; }`, `
+  in vec3 vS, vW, vN, vC, vL; in vec2 vU; flat in int vM; uniform vec3 uEye; uniform float uT, uCut, uShut; uniform vec3 uSunDir, uSunCol, uAmbCol; uniform float uNight, uDusk; out vec4 o;` + SKY + `
   float hash(vec2 p){ p=fract(p*vec2(.1031,.1030)); p+=dot(p,p.yx+33.33); return fract((p.x+p.y)*p.x); }
   float noise(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f);
     return mix(mix(hash(i),hash(i+vec2(1,0)),f.x), mix(hash(i+vec2(0,1)),hash(i+1.),f.x), f.y); }
@@ -2038,7 +2074,32 @@ const Tree = (() => {
       float curtain=smoothstep(.34,.08,min(u.x,1.-u.x)-.09*u.y*u.y);
       vec3 lit=vC*(.72+.55*(1.-distance(u,vec2(.5,.35))))*(1.-.38*curtain);
       col=mix(lit, vec3(.13,.07,.05), frame); }
-    else if(vM==6) col=vC*(.88+.12*noise(vec2(vU.x*60.,vU.y*60.)))*(.94+.08*sin(vU.x*19.));
+    else if(vM==17){ float n=noise(vec2(vS.x*9.+vS.z*4., vS.y*15.+vS.z*7.)), m=noise(vec2(vS.x*23.-vS.z*11., vS.y*27.));
+      col=vC*(.45+.9*m); }
+    else if(vM==23){ vec2 g=vec2((vS.x+vS.z)*2.3, vS.y*5.2); g.x+=mod(floor(g.y),2.)*.5; vec2 id=floor(g), f=fract(g); float h=hash(id);
+      float m=smoothstep(.02,.1,f.x)*smoothstep(.98,.9,f.x)*smoothstep(.05,.18,f.y)*smoothstep(.95,.82,f.y);
+      vec3 brick=mix(vec3(.34,.12,.08), vec3(.66,.31,.18), h)*(.72+.4*noise(g*3.+h*9.)+.2*noise(g*14.))*(.85+.28*smoothstep(.35,.95,f.y));
+      col=mix(vec3(.52,.45,.38)*(.8+.35*noise(g*11.)), brick, m);
+      col*=1.-.55*exp(-pow((vS.x+9.4)*.7,2.))*smoothstep(1.9,2.5,vS.y)*smoothstep(3.4,2.4,vS.y);   // soot above the opening
+    }
+    else if(vM==24){ float g=noise(vec2(vS.x*1.6+noise(vS.xz*3.)*1.4, (vS.y+vS.z)*17.)); col=vC*(.62+.7*g+.18*sin(g*34.)); }
+    else if(vM==18){ vec2 g=vec2(atan(vS.x-floor((vS.x+9.4)/1.3+.5)*1.3+9.4, vS.z+6.26)*9., vS.y*17.); float x=abs(fract(g.x)-.5)*2., st=abs(fract(g.y+x*.55)-.5)*2.;
+      col=vC*(.7+.42*smoothstep(.1,.85,1.-st)+.16*noise(vS.xy*55.)); }
+    else if(vM==19){ vec2 g=vec2(vS.x*1.15, vS.y*.82); g.x+=mod(floor(g.y),2.)*.5; vec2 f=fract(g)-.5;
+      float a=atan(f.y,f.x), r=length(f*vec2(1.25,1.)); float motif=smoothstep(.03,-.01, r-(.2+.09*cos(a*4.)+.04*cos(a*8.)))-.7*smoothstep(.09,.06,r);
+      col=vC*(1.+.07*motif)*(.965+.07*noise(vS.xy*38.))*(.975+.025*step(.5,fract(vS.x*5.75))); }
+    else if(vM==20){ float g=noise(vS.xy*21.+vS.z*13.), cr=noise(vS.xy*6.+vS.z*5.); col=vC*(.86+.16*g+.18*cr); }
+    else if(vM==21){ float u=vS.x*1.7; vec2 fr=vS.x<9.4?vec2(4.79,1.72):vS.y>5.6?vec2(5.99,.82):vec2(4.29,.92); float v=clamp((vS.y-fr.x)/fr.y,0.,1.);
+      col=mix(vec3(.93,.66,.50), vec3(.30,.38,.62), smoothstep(.35,.95,v));
+      col=mix(col, vec3(.48,.52,.70), step(v, .46+.16*noise(vec2(u*1.3,3.))));
+      col=mix(col, vec3(.88,.91,.96), step(v, .30+.10*noise(vec2(u*2.1,9.))));
+      float tx=abs(fract(u*2.2)-.5), top=.38+.2*hash(vec2(floor(u*2.2),5.)); col=mix(col, vec3(.07,.20,.15), step(tx, (top-v)*1.25)*step(.12,v));
+      col*=.86+.26*noise(vec2(u*17.,v*60.)); }
+    else if(vM==22){ float r=length(vS.xz), a=atan(vS.z,vS.x); float pile=.78+.3*noise(vS.xz*34.)+.12*noise(vS.xz*9.);
+      float band=smoothstep(.05,.02,abs(r-3.45))+smoothstep(.04,.015,abs(r-2.55));
+      float dia=smoothstep(.04,-.02, abs(r-3.0)*2.6+abs(fract(a*7.64)-.5)-.42);
+      col=mix(vC, vec3(.83,.66,.36), clamp(band+dia,0.,1.)*.75)*pile; }
+    else if(vM==6||vM==16) col=vC*(.88+.12*noise(vec2(vU.x*60.,vU.y*60.)))*(.94+.08*sin(vU.x*19.));
     else if(vM==7){ vec2 g=vec2(vU.x*4.+mod(floor(vU.y*5.),2.)*.5, vU.y*5.); vec2 f=fract(g);
       vec3 tile=vC*(.7+.45*hash(floor(g)))*(.6+.4*smoothstep(.0,.25,f.y));
       float s=smoothstep(.42,.66,noise(vU*1.5)*.65+noise(vU*5.)*.35+vU.y*.05);
@@ -2096,6 +2157,9 @@ const Tree = (() => {
     vec3 c = (vM==4||vM==9||vM==13||vM==15) ? col : col*vL;
     if(vM==2 && vN.y>.5){ vec3 V=normalize(uEye-vW), Lf=normalize(vec3(-8.6,1.6,-9.)-vW), H=normalize(V+Lf); float sp=pow(max(H.y,0.),48.)*(.55+.45*noise(vS.xz*3.)); vec3 Lt=normalize(vec3(0.,3.,0.)-vW); vec3 H2=normalize(V+Lt); sp+=pow(max(H2.y,0.),90.)*.35; c+=vec3(1.,.6,.28)*sp*.55; }
     if(vM==9) c=col*1.25;
+    if(vM==20){ vec3 V=normalize(uEye-vW), H=normalize(V+normalize(vec3(-.4,.7,.6))); c+=vec3(1.,.8,.62)*pow(max(dot(normalize(vN),H),0.),18.)*.16*(.6+.8*noise(vS.xy*21.)); }
+    if(vM==2||vM==3){ float s1=smoothstep(1.7,.7,length((vS.xz-vec2(8.2,-4.2))*vec2(.9,1.))), s2=smoothstep(1.6,.0,max(abs(vS.x+9.4)-2.2, vS.z+6.2));
+      c*=1.-.5*s1-.28*s2*step(vS.y,.3); }
     if(vM!=15 && vM!=9 && vM!=4){
       c*=uAmbCol; c=mix(c, vec3(dot(c,vec3(.3,.6,.1))), .12);                      // a quiet backdrop
       if(vN.y>.5 && vS.y<.25){
@@ -2106,9 +2170,14 @@ const Tree = (() => {
         for(float k=-1.;k<2.;k+=2.){ float depth=vS.z+8.; float wx=vS.x-k*3.75+uSunDir.x*depth*.7;
           float pane=smoothstep(1.35,1.15,abs(wx))*smoothstep(1.,2.,depth)*smoothstep(8.5,5.,depth);
           pane*=smoothstep(.03,.1,abs(wx))*smoothstep(.04,.12,abs(fract(depth*.62)-.5));
-          c+=uSunCol*pane*(.42-.22*uNight)*(1.-sh); }
+          c+=uSunCol*pane*(.42-.22*uNight)*(1.-sh)*(1.-uShut); }
       }
     }
+    if(vM!=9){ vec3 fd=vW-vec3(-9.4,1.1,-6.6); float flick=.55*noise(vec2(uT*6.,1.))+.45*noise(vec2(uT*13.,7.));   // firelight breathes over the room
+      c+=(col*.9+.04)*vec3(1.,.40,.09)*(flick-.28)*1.5*exp(-dot(fd,fd)*.075); }
+    if(vM==17){ float n=noise(vec2(vS.x*11.+vS.z*6., vS.y*17.-vS.z*9.)), p=noise(vec2(vS.x*5.+uT*.7, vS.z*6.-uT*.5));      // glowing cracks in charred wood
+      float hot=smoothstep(.52,.78,n)*(.35+.95*p)*(1.-.45*smoothstep(.1,.5,vS.y-.3)); c+=vec3(1.7,.50,.06)*hot+vec3(.5,.1,0.)*smoothstep(.4,.8,p)*.35; }
+    if(vM!=9) c*=mix(vec3(1.), vec3(.84,.70,.62), uShut);                       // daylight shut out: dimmer and warmer
     if(vM==1||vM==11||vM==12){ float h=hash(floor(vS.xz*34.)); if(h>.993) c+=vec3(.35,.42,.55)*(.5+.5*sin(uT*2.+h*900.)); }
     if(vM!=13 && vM!=4 && vM!=9 && vM!=15) c=c/(1.+max(c-.62,0.)*.55);           // roll off warm light so snow keeps detail
     // stalls that swing in front of the viewer dissolve out of the way
@@ -2124,6 +2193,30 @@ const Tree = (() => {
     vC=aC*tw*uGain; gl_PointSize=min(aS.x*uH/gl_Position.w, 220.);
     if(uCut>0. && (uModel*vec4(aP,1.)).z > uCut-.5) gl_Position=vec4(2.,2.,2.,1.); }`, `
   in vec3 vC; out vec4 o; void main(){ float d=length(gl_PointCoord-.5)*2.; if(d>1.) discard; float k=pow(1.-d,2.6)*.72+smoothstep(.22,.08,d)*.45; o=vec4(vC*k, k*.25); }`);
+  // flames: a few noisy sheets one behind another, added as light
+  const flame = program(`
+  uniform mat4 uVP; uniform float uZ, uW, uH; out vec2 vU;
+  void main(){ vec2 c=vec2(gl_VertexID&1, gl_VertexID>>1); vU=vec2(c.x*2.-1., c.y); gl_Position=uVP*vec4(-9.4+vU.x*uW, .22+c.y*uH, uZ, 1.); }`, `
+  in vec2 vU; uniform float uT, uSeed; out vec4 o;
+  float h(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
+  float n(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h(i),h(i+vec2(1,0)),f.x), mix(h(i+vec2(0,1)),h(i+1.),f.x), f.y); }
+  float fbm(vec2 p){ float s=0., a=.55; for(int i=0;i<4;i++){ s+=a*n(p); p=p*2.03+vec2(1.7,9.2); a*=.5; } return s; }
+  void main(){ float t=uT+uSeed*7.3, x=vU.x, y=vU.y;
+    vec2 w=vec2(fbm(vec2(x*2.2+uSeed, y*2.4-t*1.9)), fbm(vec2(x*2.6-uSeed, y*2.1-t*2.4)))-.5;   // the air twists the tongues
+    float q=fbm(vec2((x+w.x*.55)*3.4+uSeed*3., (y+w.y*.3)*2.3-t*2.7));
+    float body=(1.-smoothstep(.35,1.,abs(x+w.x*.35*y)))*(1.-smoothstep(.0,1.,y));
+    float f=smoothstep(.12,.62, body*1.25+(q-.5)*1.25-y*.22)*smoothstep(0.,.07,y)*smoothstep(1.,.7,abs(x));
+    float heat=clamp(f*(1.25-y*1.25)+(q-.5)*.35,0.,1.);
+    vec3 c=mix(vec3(.45,.03,.0), vec3(1.,.30,.015), smoothstep(.05,.42,heat)); c=mix(c, vec3(1.,.68,.12), smoothstep(.4,.7,heat)); c=mix(c, vec3(1.,.95,.70), smoothstep(.72,.98,heat));
+    o=vec4(c*f*.62, f*.3); }`);
+  const ember = program(`
+  uniform mat4 uVP; uniform float uT, uH; out float vA;
+  float h(float n){ return fract(sin(n*91.7)*43758.5); }
+  void main(){ float i=float(gl_VertexID), life=1.1+h(i)*1.5, a=fract(uT/life+h(i+3.)), s=floor(uT/life+h(i+3.));
+    float x=(h(i+s*1.7)-.5)*1.4, rise=a*(1.1+h(i+5.)*1.2);
+    vec3 p=vec3(-9.4+x*(1.-a*.4)+sin(a*9.+i)*.1*a, .45+rise, -6.95+(h(i+8.)-.5)*.3);
+    vA=(1.-a)*smoothstep(0.,.08,a)*step(p.y,2.25); gl_Position=uVP*vec4(p,1.); gl_PointSize=(.02+h(i+11.)*.03)*uH/gl_Position.w; }`, `
+  in float vA; out vec4 o; void main(){ float d=length(gl_PointCoord-.5)*2.; float k=smoothstep(1.,.15,d)*vA; o=vec4(vec3(1.,.55,.12)*k, k*.4); }`);
   function staticScene(make) {
     const g = make(), vao = gl.createVertexArray(); gl.bindVertexArray(vao);
     gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, g.data, gl.STATIC_DRAW);
@@ -2141,11 +2234,13 @@ const Tree = (() => {
   const force = [0,0,0], spring = [0,0,0]; let omega = 0, lastRot = 0, spin = 0, active = 0;
   const kick = () => active = performance.now() + 2500;
   // Everything on the tree rests until it is turned; springs react to how hard it was spun.
-  let flutter = 0;
+  let flutter = 0, wobble = 0, lastW = 0;
   function physics(dt) {
     omega += ((rot - lastRot) / Math.max(dt, .001) - omega) * Math.min(1, dt * 14); lastRot = rot;
     if (still) return;
     const w = Math.max(-9, Math.min(9, omega));
+    // starting, stopping and reversing leave them rocking; it dies away over a few seconds
+    wobble = Math.min(.2, wobble * Math.exp(-dt * .85) + Math.abs(w - lastW) * .022); lastW = w; if (wobble > .004) kick(); else wobble = 0;
     const gust = Math.min(1, Math.abs(w) / 2.5); flutter += (gust - flutter) * Math.min(1, dt * (gust > flutter ? 7 : 1.6)); if (flutter > .015) kick(); else flutter = 0;
     const targets = [0, -w * .3, Math.min(.65, w * w * .03)], k = [70, 30, 28], damp = [3.2, 1.25, 1.8], max = [.018, 1.0, .7];
     for (let i = 0; i < 3; i++) { spring[i] += ((targets[i] - force[i]) * k[i] - spring[i] * damp[i]) * dt; force[i] = Math.max(-max[i], Math.min(max[i], force[i] + spring[i] * dt)); }
@@ -2198,26 +2293,31 @@ const Tree = (() => {
     gl.uniform2f(sky.u('uK'), asp/fy, 1/fy); gl.uniform2f(sky.u('uS'), sx, sy); gl.uniform1f(sky.u('uRot'), rot); gl.uniform1f(sky.u('uT'), t);
     gl.enable(gl.DEPTH_TEST);
     gl.useProgram(land.p); daylight(land); gl.uniformMatrix4fv(land.u('uVP'), false, vp); gl.uniformMatrix4fv(land.u('uModel'), false, IDENT); gl.uniform3fv(land.u('uEye'), eye); gl.uniform1f(land.u('uT'), t);
-    gl.uniform1f(land.u('uCut'), 0); gl.bindVertexArray(s.vao); gl.drawArrays(gl.TRIANGLES, 0, s.count);
+    gl.uniform1f(land.u('uCut'), 0); gl.uniform1f(land.u('uShut'), shut); gl.bindVertexArray(s.vao); gl.drawArrays(gl.TRIANGLES, 0, s.count);
+    gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); gl.bindVertexArray(null);
+    gl.useProgram(flame.p); gl.uniformMatrix4fv(flame.u('uVP'), false, vp); gl.uniform1f(flame.u('uT'), t);
+    for (const [z, w, h, seed] of [[-7.45, 1.15, 1.95, 1], [-7.05, 1.0, 1.55, 2], [-6.78, .78, .95, 3]]) { gl.uniform1f(flame.u('uZ'), z); gl.uniform1f(flame.u('uW'), w); gl.uniform1f(flame.u('uH'), h); gl.uniform1f(flame.u('uSeed'), seed); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); }
+    gl.useProgram(ember.p); gl.uniformMatrix4fv(ember.u('uVP'), false, vp); gl.uniform1f(ember.u('uT'), t); gl.uniform1f(ember.u('uH'), H); gl.drawArrays(gl.POINTS, 0, 30);
+    gl.depthMask(true); gl.disable(gl.BLEND);
     // villagers stay out of the way while the tree is being looked at closely
     folk.draw(vp, model, eye, (x, z) => { const wz = turned([x, 0, z])[2]; return wz > 1.2 || ((marking || zoom > 1.2) && wz > 1.5); });
     gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     {
       gl.useProgram(mesh.p); daylight(mesh); gl.uniformMatrix4fv(mesh.u('uVP'), false, vp); gl.uniformMatrix4fv(mesh.u('uModel'), false, model); gl.uniform3fv(mesh.u('uEye'), eye); gl.uniform1f(mesh.u('uT'), t);
-      gl.uniform3fv(mesh.u('uForce'), force);
+      gl.uniform3fv(mesh.u('uForce'), force); gl.uniform1f(mesh.u('uShut'), shut); gl.uniform1f(mesh.u('uWob'), wobble);
       for (const b of [gifts, satin, wood, core, needles, wires, bulbs, strings, balls, caps, beads, cones, dStar, dHeart, dBell, wishStrings, ...deco, ...decoModels, wishCaps, matte, bows, topStar]) {
         if (!b.count) continue;
         gl.uniform1f(mesh.u('uSway'), swayed.has(b) ? 1 : 0); gl.uniform1f(mesh.u('uFlutter'), b === needles ? flutter * .014 : 0); gl.uniform1f(mesh.u('uSwing'), hung.has(b) ? 1 : 0);
         gl.uniform1i(mesh.u('uMode'), b.mode); gl.bindVertexArray(b.vao); gl.drawArraysInstanced(gl.TRIANGLES, 0, b.verts, b.count);
       }
     }
-    if (pics.length) { gl.useProgram(picProg.p); gl.uniformMatrix4fv(picProg.u('uVP'), false, vp); gl.uniformMatrix4fv(picProg.u('uModel'), false, model); gl.uniform3fv(picProg.u('uForce'), force); gl.uniform3fv(picProg.u('uEye'), eye); gl.bindVertexArray(wishFace.vao);
-      for (const q of pics) { if (!q.t.tex) continue; gl.bindTexture(gl.TEXTURE_2D, q.t.tex); gl.uniformMatrix4fv(picProg.u('uM'), false, q.m); gl.uniform3fv(picProg.u('uV'), q.v); gl.drawArrays(gl.TRIANGLES, 0, wishFace.verts); } }
+    if (pics.length) { gl.useProgram(picProg.p); gl.uniformMatrix4fv(picProg.u('uVP'), false, vp); gl.uniformMatrix4fv(picProg.u('uModel'), false, model); gl.uniform3fv(picProg.u('uForce'), force); gl.uniform3fv(picProg.u('uEye'), eye); gl.uniform1f(picProg.u('uShut'), shut); gl.uniform1f(picProg.u('uWob'), wobble); gl.uniform1f(picProg.u('uT'), t); gl.bindVertexArray(wishFace.vao);
+      for (const q of pics) { if (!q.t.tex) continue; gl.bindTexture(gl.TEXTURE_2D, q.t.tex); gl.uniformMatrix4fv(picProg.u('uM'), false, q.m); gl.uniform3fv(picProg.u('uV'), q.v); gl.uniform3fv(picProg.u('uTint'), q.c); gl.drawArrays(gl.TRIANGLES, 0, wishFace.verts); } }
     gl.depthMask(false);
     gl.useProgram(spark.p); gl.uniformMatrix4fv(spark.u('uVP'), false, vp); gl.uniformMatrix4fv(spark.u('uModel'), false, IDENT); gl.uniform1f(spark.u('uH'), H); gl.uniform1f(spark.u('uT'), t); gl.uniform1f(spark.u('uGain'), flash);
     gl.uniform1f(spark.u('uCut'), 0); gl.bindVertexArray(s.gv); gl.drawArrays(gl.POINTS, 0, s.glows);
     {
-      gl.useProgram(glow.p); gl.uniformMatrix4fv(glow.u('uVP'), false, vp); gl.uniformMatrix4fv(glow.u('uModel'), false, model); gl.uniform1f(glow.u('uH'), H); gl.uniform1f(glow.u('uT'), still ? 1 : t); gl.uniform3fv(glow.u('uForce'), force); gl.uniform3fv(glow.u('uEye'), eye);
+      gl.useProgram(glow.p); gl.uniformMatrix4fv(glow.u('uVP'), false, vp); gl.uniformMatrix4fv(glow.u('uModel'), false, model); gl.uniform1f(glow.u('uH'), H); gl.uniform1f(glow.u('uWob'), wobble); gl.uniform1f(glow.u('uT'), still ? 1 : t); gl.uniform3fv(glow.u('uForce'), force); gl.uniform3fv(glow.u('uEye'), eye);
       gl.uniform3fv(glow.u('uPal[0]'), [...pal.flat(), 1,.82,.42]); gl.bindVertexArray(gb.vao); gl.drawArrays(gl.POINTS, 0, glowCount);
     }
         gl.useProgram(flake.p); gl.uniformMatrix4fv(flake.u('uVP'), false, vp); gl.uniform1f(flake.u('uH'), H); gl.uniform1f(flake.u('uT'), t); gl.uniform3fv(flake.u('uC'), flakeShift);
@@ -2253,10 +2353,15 @@ const Tree = (() => {
       for (const [b, items] of g.parts) { for (const [it, y] of items) it.m[13] = y + up; b.upload(); } }
     if (flashAt) { const s = (ms - flashAt) / 1600; flash = s < 1 ? 1 + Math.abs(Math.sin(s * Math.PI * 5)) * (1 - s) * 1.1 : 1; if (s >= 1) flashAt = 0; uploadGlow(); kick(); }
   }
+  // the curtains: 0 open, 1 drawn; remembered on this device
+  let shutWant = 0; try { shutWant = localStorage.getItem('xmas3d:curtain') === '1' ? 1 : 0; } catch {}
+  let shut = shutWant;
   let prev = 0;
   function loop(ms) {
     requestAnimationFrame(loop);
     if (document.hidden) { prev = ms; return; }
+    const sheet = document.getElementById('folkPage');
+    if (((sheet && !sheet.hidden) || document.getElementById('gate')) && !dirty) { prev = ms; return; }
     
     const moving = Math.abs(inset.l-want.l) + Math.abs(inset.r-want.r) + Math.abs(inset.t-want.t) + Math.abs(inset.b-want.b) > .002;
     const busy = drag || goal || pointers.size || Math.abs(spin) > .01 || ms < active || moving || Math.abs(close - closeWant) > .002;
@@ -2273,6 +2378,7 @@ const Tree = (() => {
         if (!still && selected < 0 && zoom < 1.05 && ms - userAt > 9000) rot += 0; }   // a slow stroll around when nobody is touching
       animate(ms); physics(dt); folk.step(dt, ms, rot);
     }
+    if (shut !== shutWant) { shut = still ? shutWant : clamp(shut + Math.sign(shutWant - shut) * dt * .9, 0, 1); if (Math.abs(shut - shutWant) < .02) shut = shutWant; dirty = true; kick(); }
     camera(); draw(ms); report(); names(); dirty = snap = false;
   }
   cv.addEventListener('webglcontextrestored', () => location.reload());
@@ -2321,10 +2427,11 @@ const Tree = (() => {
     SLOT_N, ok: true,
     setWishes(list) { wishes = list.slice(0, SLOT_N); spots = wishes.map(w => SLOTS[w.slot]);
       deco.forEach(b => b.items = []); wishCaps.items = []; wishStrings.items = []; chosen = -1; pics = [];
-      wishes.forEach((w, i) => { const p = spots[i], s = .162 * (w.preview ? 1.2 : 1), pv = thread(wishStrings, [p[0], p[1] + s*.64, p[2]], DROP + .17*1.02 - s*.64);
+      wishes.forEach((w, i) => { const p = spots[i], s = .19 * (w.preview ? 1.2 : 1), pv = thread(wishStrings, [p[0], p[1] + s*.64, p[2]], DROP + .17*1.02 - s*.64);
         const at = M(p, s, Math.atan2(p[0], p[2])); (deco[w.k] || deco[0]).add(at, hex(w.colour), .9, w.preview ? [.34,.24,.1] : [.1,.07,.03], pv);
-        if (w.pic) pics.push({ m: at, v: pv, t: textureOf(w.pic) }); });
+        if (w.pic) pics.push({ m: at, v: pv, t: textureOf(w.pic), c: hex(w.colour) }); });
       [...deco, wishCaps, wishStrings].forEach(b => b.upload()); uploadGlow(); dirty = true; kick(); },
+    curtain(flip) { if (flip) { shutWant = shutWant ? 0 : 1; try { localStorage.setItem('xmas3d:curtain', String(shutWant)); } catch {} dirty = true; kick(); } return shutWant === 1; },
     setLights(k) { pal = palettes[k].map(hex); bulbs.items.forEach(it => it.c = pal[it.a]); bulbs.upload(); bake(); uploadGlow(); dirty = true; kick(); },
     on(name, f) { pickCb[name] = f; },
     view(v) { if (view === 'lost' || view === v) return; view = v; dirty = snap = true; drag = null; pointers.clear(); if (v !== 'tree') { goal = null; spin = 0; closeWant = close = 0; folk.face(.25); } kick(); },
@@ -2493,7 +2600,7 @@ const idx = (v, n) => Number.isInteger(v) && v >= 0 && v < n ? v : 0;
 const list = v => Array.isArray(v) ? v : [];
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const N = Tree.SLOT_N, MAX_MINE = 20;
-const COL = ['#c4213f', '#e2a93b', '#1f57a8', '#2b7a4b', '#7a3f9d', '#dfe7f2', '#e8689a', '#e8731c', '#1d9aa6', '#7fc4ee', '#1b2358', '#8a5a2b'];
+const COL = ['#d2101c', '#f2b62c', '#1f57a8', '#2b7a4b', '#7a3f9d', '#dfe7f2', '#e8689a', '#e8731c', '#1d9aa6', '#7fc4ee', '#1b2358', '#8a5a2b'];
 const isHex = v => /^#[0-9a-f]{6}$/i.test(v || ''), isPic = v => typeof v === 'string' && v.length < 16000 && /^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(v);
 const tint = w => isHex(w.hex) ? w.hex : COL[w.c];
 let custom = '', photo = '';
@@ -2552,7 +2659,7 @@ async function connect() {
   render();
 }
 // type your name once and every form has it
-function remember(name) { local.set('name', name); for (const i of ['wName', 'gName']) if (!$(i).value) $(i).value = name; }
+function remember(name) { local.set('name', name); beatAt = 0; setTimeout(() => beat(), 0); for (const i of ['wName', 'gName']) if (!$(i).value) $(i).value = name; }
 
 // ---------- wishes ----------
 let all = [], onTree = [], panel = 'welcome', spot = -1, colour = 0, shape = 0, reading = null, frameData = null, treeSig = '';
@@ -2636,7 +2743,7 @@ picFile.onchange = async () => { const f = picFile.files[0]; picFile.value = '';
   try { const url = await new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = no; r.readAsDataURL(f); });
     const img = new Image(); img.src = url; await img.decode();
     const side = Math.min(img.width, img.height); let out = '';
-    for (const [px, q] of [[192, .8], [160, .72], [128, .66]]) { const c = el('canvas', { width: px, height: px }); c.getContext('2d').drawImage(img, (img.width - side)/2, (img.height - side)/2, side, side, 0, 0, px, px); out = c.toDataURL('image/jpeg', q); if (out.length < 14000) break; }
+    for (const [px, q] of [[192, .8], [160, .72], [128, .66]]) { const c = el('canvas', { width: px, height: px }); c.getContext('2d').drawImage(img, (img.width - side)/2, (img.height - side)*.3, side, side, 0, 0, px, px); out = c.toDataURL('image/jpeg', q); if (out.length < 14000) break; }
     if (!isPic(out)) throw 0; $('wMsg').textContent = ''; setPhoto(out); }
   catch { $('wMsg').textContent = 'เปิดรูปนี้ไม่ได้ ลองใช้ไฟล์ JPG หรือ PNG'; } };
 $('swatches').after(el('label', { className: 'picPick' }, '📷 ใส่รูปบนลูกบอล (ทุกคนเห็นรูปนี้)', picFile), el('div', { className: 'picRow' }, picView, picDrop));
@@ -2917,6 +3024,16 @@ function askName() {
   const gate = el('div', { id: 'gate' }, form); gate.setAttribute('role', 'dialog'); gate.setAttribute('aria-modal', 'true');
   const behind = [...document.body.children].filter(e => !['SCRIPT', 'STYLE'].includes(e.tagName)); behind.forEach(e => e.inert = true);
   form.onsubmit = e => { e.preventDefault(); const name = input.value.trim().slice(0, 30); if (!name) return input.focus(); $('wName').value = $('gName').value = ''; remember(name); behind.forEach(e => e.inert = false); gate.remove(); };
+  // who has decorated already: names to look at only; nothing here opens an ornament
+  const head = el('h3'), names = el('ul', { id: 'gateList' }); form.append(el('div', { id: 'gateWho' }, head, names));
+  const fill = () => {
+    const list = [...$('memberList').children].map(li => [li.firstChild.textContent, parseInt(li.lastChild.textContent.replace(/\D+/, ''), 10) || 0, li.className]);
+    const done = list.filter(x => x[1]).length, here = Number($('memberList').dataset.online) || 0;
+    head.textContent = (done ? (th ? `ตกแต่งแล้ว ${done} คน` : `${done} decorated so far`) : (th ? 'ยังไม่มีใครตกแต่ง มาเป็นคนแรกกัน' : 'Nobody has decorated yet. Be the first!')) + (here ? (th ? ` · 🟢 ออนไลน์ ${here}` : ` · 🟢 ${here} online`) : '');
+    const at = names.scrollTop; names.replaceChildren(...list.map(([n, c, on]) => el('li', { className: on }, el('span', { textContent: n }), el('small', { textContent: c ? `🎄 ${c}` : (th ? 'ยังไม่แขวน' : 'not yet') })))); names.scrollTop = at;
+  };
+  const watch = new MutationObserver(fill); watch.observe($('memberList'), { childList: true }); fill();
+  form.addEventListener('submit', () => { if (input.value.trim()) watch.disconnect(); });
   document.body.append(gate); input.focus();
 }
 askName();
@@ -2964,6 +3081,21 @@ if (!Tree.ok) ready3d();
 Tree.on('slow', () => document.body.classList.add('solid'));
 const ago = at => { const s = Math.max(0, (Date.now() - at) / 1000); return !at ? '' : s < 60 ? 'เมื่อสักครู่' : s < 3600 ? `${s / 60 | 0} นาทีที่แล้ว` : s < 86400 ? `${s / 3600 | 0} ชม.ที่แล้ว` : `${s / 86400 | 0} วันที่แล้ว`; };
 let updatedAt = Date.now(), seen = null;
+// who has the site open right now: each visitor with a name leaves a mark every 40 s; quiet for 100 s means gone
+const ONLINE_MS = 100000;
+const isOnline = id => Date.now() - (Number(data.people[id]?.seen) || 0) < ONLINE_MS;
+let beatAt = 0;
+function beat(away) {
+  const nick = String(local.get('name', '') || '').trim().slice(0, 30);
+  if (!db || !ready || !me || !nick || (!away && document.hidden)) return;
+  if (!away && Date.now() - beatAt < 35000) return;
+  beatAt = away ? 0 : Date.now();
+  const body = { ...data.people[me], at: data.people[me]?.at || Date.now(), nick, seen: away ? 0 : Date.now() };
+  data.people[me] = body; write('people/' + me, body).catch(() => {}); renderLive();
+}
+setInterval(() => { beat(); renderLive(); }, 10000);
+addEventListener('visibilitychange', () => beat(document.hidden));
+addEventListener('pagehide', () => beat(true));
 function renderLive() {
   const who = new Map(), add = (uid, name) => { let m = who.get(uid); if (!m) who.set(uid, m = { name, n: 0, gift: false }); return m; };
   const events = all.map(w => ({ at: w.at, uid: w.uid, key: 'w' + keyOf(w), text: `${w.name} แขวน${SHAPES[w.k][1]}` }));
@@ -2976,7 +3108,11 @@ function renderLive() {
   $('livePanel').classList.toggle('owner', owner);
   // count this visitor once; someone with view-only access simply is not counted
   if (db && ready && !counted) { counted = true; if (!data.people[me]) write('people/' + me, { at: Date.now() }).catch(() => {}); }
-  $('memberList').replaceChildren(...decorators.map(([id, m]) => { const li = line(m.name + (id === me ? ' (คุณ)' : ''), `🎄 ${m.n}  ดู ›`); li.dataset.uid = id; li.tabIndex = 0; li.setAttribute('role', 'button'); li.style.cursor = 'pointer'; return li; }));
+  // people here now who have not hung anything yet are listed too, but there is nothing of theirs to open
+  const waiting = Object.entries(data.people).filter(([id, d]) => isOnline(id) && str(d.nick, 30) && !decorators.some(([x]) => x === id));
+  $('memberList').dataset.online = Object.keys(data.people).filter(isOnline).length;
+  $('memberList').replaceChildren(...decorators.map(([id, m]) => { const li = line(m.name + (id === me ? ' (คุณ)' : ''), `🎄 ${m.n}  ดู ›`); li.dataset.uid = id; li.tabIndex = 0; li.setAttribute('role', 'button'); li.style.cursor = 'pointer'; if (isOnline(id)) li.className = 'on'; return li; }),
+    ...waiting.map(([id, d]) => { const li = line(str(d.nick, 30) + (id === me ? ' (คุณ)' : ''), 'ยังไม่แขวน'); li.className = 'on'; return li; }));
   $('feed').replaceChildren(...(owner ? events : []).slice(0, 8).map(e => line(e.text, ago(e.at))));
   $('liveTime').textContent = (demo() ? 'โหมดทดลอง · ' : '🟢 เรียลไทม์ · ') + 'อัปเดตล่าสุด ' + new Date(updatedAt).toLocaleTimeString(LOCALE);
   if (mode !== 'loading' && (!db || ready)) {
