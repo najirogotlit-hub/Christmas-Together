@@ -343,6 +343,7 @@ ${R}.tuckedL[data-view=tree] #dockTabL{display:block!important}
   const light = add('qLights', '💡', s('สีไฟ', 'Lights'), () => press('lights'));
   light.b.title = $('lights')?.textContent.trim() || '';
   add('qLang', '🌐', th ? 'EN' : 'ไทย', () => press('langBtn'));
+  if (window.GFX) add('qGfx', '⚙️', s('กราฟิก', 'Graphics'), () => GFX.open());
   const quiet = () => { try { return localStorage.getItem('xmas-mute') === '1'; } catch { return false; } };
   const music = add('qMusic', '🎵', s('เพลง', 'Music'), () => { press('musicBtn'); setTimeout(sync, 60); });
   function sync() { const m = $('musicBtn'); music.b.hidden = !m || m.hidden; const off = m ? m.getAttribute('aria-pressed') !== 'true' : true; music.b.classList.toggle('muted', off); music.b.setAttribute('aria-pressed', String(!off)); }
@@ -652,9 +653,10 @@ ${R} #quick button.muted .ico3d .slash{display:inline}`;
     qLang: svg(`<circle cx="16" cy="16" r="13" ${f('i3b')}/><g fill="none" stroke="#fff" stroke-width="1.2" opacity=".85"><ellipse cx="16" cy="16" rx="6" ry="13"/><path d="M3 16h26M5.500 9h21M5.500 23h21M16 3v26"/></g><ellipse cx="10.500" cy="9" rx="3.500" ry="2.200" fill="#fff" opacity=".55" transform="rotate(-35 10.500 9)"/>`),
     qMusic: svg(`<path ${f('i3r')} d="M11 7.500 27 3.500v18h-3V10l-10 2.500V25h-3z"/><ellipse cx="9" cy="25" rx="5" ry="4" ${f('i3r')}/><ellipse cx="22" cy="21.500" rx="5" ry="4" ${f('i3r')}/><ellipse cx="7.600" cy="23.500" rx="1.8" ry="1.100" fill="#fff" opacity=".6"/><path class="slash" d="M4 4 28 29" stroke="#3a2a2a" stroke-width="3" stroke-linecap="round"/>`)
   };
+  ICON.qGfx = svg(`<g ${f('i3b')}>${[0,45,90,135].map(a => `<rect x="13.4" y="2.5" width="5.2" height="27" rx="2" transform="rotate(${a} 16 16)"/>`).join('')}<circle cx="16" cy="16" r="10"/></g><circle cx="16" cy="16" r="4.2" fill="#fff3e2"/>`);
   const put = () => {
     document.querySelectorAll('nav #links a[href]').forEach(a => { const k = a.getAttribute('href').slice(1); if (ICON[k] && !a.querySelector('.ico3d')) a.insertAdjacentHTML('afterbegin', ICON[k]); });
-    for (const k of ['qLights', 'qLang', 'qMusic']) { const i = document.querySelector('#' + k + ' i'); if (i && !i.querySelector('.ico3d')) i.innerHTML = ICON[k]; }
+    for (const k of ['qLights', 'qLang', 'qGfx', 'qMusic']) { const i = document.querySelector('#' + k + ' i'); if (i && !i.querySelector('.ico3d')) i.innerHTML = ICON[k]; }
   };
   put(); const nav = document.querySelector('nav'); if (nav) new MutationObserver(put).observe(nav, { childList: true, subtree: true, characterData: true });
 })();
