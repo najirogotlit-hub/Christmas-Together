@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Advent Calendar 2026</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;500;700&display=swap">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;500;600;700&display=swap" media="print" onload="this.media='all'">
 <style>
 *{box-sizing:border-box}
 body{margin:0;min-height:100vh;font-family:Prompt,system-ui,sans-serif;color:#fff3e0;background:radial-gradient(ellipse at 50% 0,#274a63,#0d1c2c 55%,#070d16);background-repeat:no-repeat;overflow-x:clip}
@@ -179,6 +179,77 @@ body::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
 #scenery,#moon,#snow{display:none!important}
 </style>
 <style>#shelf .giftbox.real{display:block;height:auto;margin:0 -4px -5px;filter:none;position:relative;z-index:1}#shelf .group{align-items:flex-end}#shelf{padding:0 2%}</style>
+<style id="bulbLoader">
+/* loading mark: three little fairy lights that glow one after another, nothing spins */
+html body #cover#cover i{position:relative!important;width:14px!important;height:14px!important;margin-inline:auto;border:0!important;border-radius:50%!important;background:#ffd36b!important;box-shadow:0 0 12px 3px rgba(255,205,100,.7)!important;animation:bulb 1.2s ease-in-out .2s infinite both!important}
+html body #cover#cover i::before,html body #cover#cover i::after{content:"";position:absolute;top:0;width:14px;height:14px;border-radius:50%;animation:bulb 1.2s ease-in-out infinite both}
+html body #cover#cover i::before{left:-28px;background:#ff6b64;box-shadow:0 0 12px 3px rgba(255,100,90,.65)}
+html body #cover#cover i::after{left:28px;background:#6fe09a;box-shadow:0 0 12px 3px rgba(100,224,150,.65);animation-delay:.4s}
+@keyframes bulb{0%,100%{opacity:.25}35%{opacity:1}}
+@media (prefers-reduced-motion:reduce){html body #cover#cover i,html body #cover#cover i::before,html body #cover#cover i::after{animation:none!important}}
+</style>
+<style id="onePrompt">html body,html body *,html body *::before,html body *::after,html body input::placeholder,html body textarea::placeholder{font-family:Prompt,'Noto Sans Thai',system-ui,sans-serif!important}</style>
+<style id="gfxCss">
+html body #gfxSheet{position:fixed;inset:0;z-index:2147482500;display:flex;align-items:flex-end;justify-content:center;padding:12px 12px calc(12px + env(safe-area-inset-bottom,0px));background:rgba(5,14,12,.6)}
+html body #gfxSheet,html body #gfxSheet .gfxbox{animation:none!important;transform:none!important}
+html body #gfxSheet .gfxbox{width:min(100%,360px);max-height:calc(100dvh - 24px);overflow:auto;background:#123a33;color:#fff6dd;border:1px solid rgba(255,214,120,.45);border-radius:22px;padding:16px;font:400 14px/1.5 Prompt,sans-serif;box-shadow:0 18px 50px rgba(0,0,0,.5)}
+html body #gfxSheet h2{margin:0 0 2px;font:700 18px/1.4 Prompt,sans-serif;color:#ffe7ab}
+html body #gfxSheet p{margin:0 0 10px;font-size:12px;opacity:.8}
+html body #gfxSheet button{display:block;width:100%;height:auto;margin:8px 0 0;padding:10px 14px;text-align:left;border-radius:14px;border:2px solid rgba(255,255,255,.18);background:rgba(255,255,255,.07);color:inherit;font:400 12px/1.5 Prompt,sans-serif;cursor:pointer}
+html body #gfxSheet button b{display:block;font-size:15px}
+html body #gfxSheet button[aria-pressed=true]{border-color:#ffd36b;background:rgba(255,211,107,.18)}
+html body #gfxSheet em{float:right;font-style:normal;font-size:11px;background:#2f9e5b;color:#fff;border-radius:99px;padding:1px 9px}
+html body #gfxSheet button.x{text-align:center;font-size:14px;border:0;background:#ffd36b;color:#2a1c05;font-weight:700}
+html body #gfxFab{position:fixed;right:10px;bottom:calc(66px + env(safe-area-inset-bottom,0px));z-index:60;border:1px solid rgba(255,214,120,.5);border-radius:99px;background:rgba(40,22,10,.9);color:#ffe7ab;font:700 13px/1 Prompt,sans-serif;padding:11px 14px;cursor:pointer}
+html.gfx-low *{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+</style>
+<script id="gfxJs">
+// graphics level shared by both pages: the person's choice, otherwise an estimate from what the browser says about the phone
+window.GFX = (() => {
+  const mem = navigator.deviceMemory || 0, cores = navigator.hardwareConcurrency || 0;
+  let gpu = '';
+  try { const g = document.createElement('canvas').getContext('webgl'); const x = g.getExtension('WEBGL_debug_renderer_info'); gpu = String(g.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : g.RENDERER)); g.getExtension('WEBGL_lose_context')?.loseContext(); } catch {}
+  const slowGpu = /swiftshader|llvmpipe|software|mali-4|mali-t|mali-g5[127]|adreno \(tm\) [345]\d\d|powervr/i.test(gpu);
+  const apple = /iPhone|iPad/.test(navigator.userAgent);
+  let best = slowGpu || (mem && mem <= 3) || (cores && cores <= 4 && !apple) ? 'low' : (apple && Math.max(screen.width, screen.height) >= 812) || (mem >= 8 && cores >= 8) ? 'high' : 'mid';
+  // a level this phone already proved it cannot hold is not recommended again
+  try { const a = localStorage.getItem('xmas-gfx-auto'); if (a === 'low' || (a === 'mid' && best === 'high')) best = a; } catch {}
+  let saved = null; try { saved = localStorage.getItem('xmas-gfx'); } catch {}
+  if (!['low','mid','high'].includes(saved)) saved = null;
+  const level = saved || best;
+  document.documentElement.classList.add('gfx-' + level);
+  const isEn = () => { if (typeof LANG !== 'undefined') return LANG === 'en'; try { return localStorage.getItem('xmas-lang') === 'en'; } catch { return false; } };
+  const words = () => isEn()
+    ? { title: 'Graphics quality', note: 'The recommendation is an estimate for this device. If it stutters, pick a lighter one.', rec: 'Recommended', ok: 'Done', btn: 'Graphics', low: ['Light', 'Smoothest, saves battery, less detail'], mid: ['Balanced', 'Good looks and smooth'], high: ['Beautiful', 'Sharpest, for powerful phones'] }
+    : { title: 'ปรับกราฟิก', note: 'คำแนะนำเป็นการประเมินจากเครื่องของคุณ ถ้ายังกระตุกให้เลือกระดับที่เบาลง', rec: 'แนะนำสำหรับเครื่องนี้', ok: 'ตกลง', btn: 'กราฟิก', low: ['ประหยัด', 'ลื่นที่สุด ประหยัดแบต รายละเอียดน้อยลง'], mid: ['สมดุล', 'สวยและลื่นกำลังดี'], high: ['สวยสุด', 'คมชัดที่สุด สำหรับเครื่องแรง'] };
+  function open() {
+    if (document.getElementById('gfxSheet')) return;
+    let pick = api.level; const T = words();
+    const s = document.createElement('div'); s.id = 'gfxSheet'; s.setAttribute('role', 'dialog'); s.setAttribute('aria-modal', 'true'); s.setAttribute('aria-label', T.title);
+    s.innerHTML = '<div class="gfxbox"><h2>⚙️ ' + T.title + '</h2><p>' + T.note + '</p>' + ['low','mid','high'].map(k => '<button type="button" data-k="' + k + '" aria-pressed="' + (k === pick) + '">' + (k === best ? '<em>' + T.rec + '</em>' : '') + '<b>' + T[k][0] + '</b>' + T[k][1] + '</button>').join('') + '<button type="button" class="x">' + T.ok + '</button></div>';
+    for (const e of ['pointerdown', 'click', 'keydown']) s.addEventListener(e, ev => ev.stopPropagation());
+    s.onclick = ev => {
+      ev.stopPropagation();
+      const b = ev.target.closest('button');
+      if (!b) { if (ev.target === s) s.remove(); return; }
+      if (b.dataset.k) { pick = b.dataset.k; for (const o of s.querySelectorAll('[data-k]')) o.setAttribute('aria-pressed', o === b); return; }
+      try { localStorage.setItem('xmas-gfx', pick); if (localStorage.getItem('xmas-gfx') !== pick) throw 0; } catch { s.remove(); return; }
+      if (pick !== api.level) location.reload(); else s.remove();
+    };
+    document.body.append(s);
+    // the name page switches off everything beside it; this sheet sits on top of it and must stay usable
+    new MutationObserver(() => { if (s.inert) s.inert = false; }).observe(s, { attributes: true, attributeFilter: ['inert'] });
+  }
+  const api = { level, best, saved, open, label: () => { const T = words(); return '⚙️ ' + T.btn + ': ' + T[api.level][0]; },
+    eased(to) {
+      api.level = to; try { localStorage.setItem('xmas-gfx-auto', to); if (api.saved) localStorage.setItem('xmas-gfx', to); } catch {}
+      const b = document.getElementById('gfxBtn'); if (b) b.textContent = api.label();
+      window.iosAlert?.('', isEn() ? 'Graphics lowered to keep things smooth' : 'ปรับกราฟิกให้เบาลง เพื่อให้ลื่นขึ้นค่ะ');
+    } };
+  return api;
+})();
+</script>
+<style id="gfxLow">html.gfx-low body :not(#cover):not(#cover *){animation:none!important}html.gfx-low :is(.smoke,.puff,.ripple,.shine){display:none!important}</style>
 <div id="cover" aria-hidden="true"><b>Advent Calendar</b><i></i></div>
 <style id="tapFx">
 *,*::before,*::after{-webkit-tap-highlight-color:transparent!important}
@@ -204,16 +275,18 @@ html body :is(button,a[href]):not(.door):not(:disabled).tapping{scale:.92;filter
   }, { capture: true, passive: true });
   addEventListener('pointerup', free, true); addEventListener('pointercancel', free, true); }
 </script>
+<button type="button" id="gfxFab"></button>
+<script>{ const f = document.getElementById('gfxFab'); f.textContent = GFX.label(); f.onclick = () => GFX.open(); if (!GFX.saved) addEventListener('load', () => setTimeout(() => GFX.open(), 600)); }</script>
 <a id="back" href="index.html">🎄 กลับไปแต่งต้นไม้</a>
 <script>
 { let leaving = 0;
   const hide = () => { const c = document.getElementById('cover'); if (!c || leaving) return; c.classList.add('gone'); setTimeout(() => { if (!leaving) c.remove(); }, 400); };
-  addEventListener('DOMContentLoaded', () => setTimeout(hide, 450)); setTimeout(hide, 4000);
+  addEventListener('DOMContentLoaded', () => setTimeout(hide, 80)); setTimeout(hide, 4000);
   document.getElementById('back').addEventListener('click', e => {
     if (e.ctrlKey || e.metaKey || e.shiftKey) return; e.preventDefault(); if (leaving) return;
     document.getElementById('cover')?.remove();
     const c = document.createElement('div'); c.id = 'cover'; c.className = 'new'; c.innerHTML = '<b>Christmas Together</b><i></i>'; document.body.append(c);
-    leaving = setTimeout(() => location.assign('index.html'), 320);
+    leaving = setTimeout(() => location.assign('index.html'), 170);
   });
   addEventListener('pageshow', e => { if (!e.persisted) return; clearTimeout(leaving); leaving = 0; document.getElementById('cover')?.remove(); }); }
 </script>
@@ -440,7 +513,7 @@ score();
 /* ---------- pine garland with warm lights ---------- */
 const gar = $('garland');
 function garland() {
-  const d = Math.min(devicePixelRatio || 1, 2), W = gar.clientWidth, H = gar.clientHeight; gar.width = W * d; gar.height = H * d;
+  const d = Math.min(devicePixelRatio || 1, { low: 1, mid: 1.5, high: 2 }[GFX.level]), W = gar.clientWidth, H = gar.clientHeight; gar.width = W * d; gar.height = H * d;
   const g = gar.getContext('2d'), r = rnd(7); g.scale(d, d);
   const y = x => H * .38 + Math.abs(Math.sin(x / W * Math.PI * 3)) * H * .22;
   for (const [depth, light, dy] of [[1, 14, 4], [.9, 24, 0], [.6, 40, -2]]) {
@@ -463,6 +536,7 @@ const snow = $('snow'), s = snow.getContext('2d'); let flakes = [];
 function size() { snow.width = innerWidth; snow.height = innerHeight; flakes = Array.from({ length: Math.min(110, innerWidth / 9 | 0) }, () => ({ x: Math.random() * innerWidth, y: Math.random() * innerHeight, r: .8 + Math.random() * 2.4, v: 12 + Math.random() * 28, p: Math.random() * 7 })); }
 let last = 0;
 function fall(t) {
+  if (GFX.level !== 'high') return;   // the falling snow layer is hidden behind the wooden room
   const dt = Math.min(.05, (t - last) / 1000); last = t; s.clearRect(0, 0, snow.width, snow.height); s.fillStyle = 'rgba(255,255,255,.75)';
   for (const f of flakes) { f.y += f.v * dt; if (f.y > snow.height + 4) f.y = -4; s.beginPath(); s.arc(f.x + Math.sin(t / 1400 + f.p) * 8, f.y, f.r, 0, 7); s.fill(); }
   requestAnimationFrame(fall);
@@ -496,6 +570,7 @@ const fx = $('fx'), f2 = fx.getContext('2d'); let sparks = [], running = false, 
 function burst(from, n) {
   if (matchMedia('(prefers-reduced-motion:reduce)').matches) return;
   fx.width = innerWidth; fx.height = innerHeight;
+  if (GFX.level === 'low') n = Math.round(n / 4);
   const b = from.getBoundingClientRect(), x = b.left + b.width / 2, y = b.top + b.height / 2;
   for (let i = 0; i < n; i++) { const a = Math.random() * 7, v = 50 + Math.random() * 250; sparks.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 90, life: .8 + Math.random() * .8, age: 0, r: 2 + Math.random() * 5, c: ['#ffe9a8','#ffc440','#ffffff','#ff6a5c','#8fe3ff'][Math.random() * 5 | 0] }); }
   if (!running) { running = true; before = performance.now(); requestAnimationFrame(spark); }

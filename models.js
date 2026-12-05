@@ -214,10 +214,36 @@ const Models = (() => {
     const c = out.getContext('2d'); c.clearRect(0,0,SIZE,SIZE); c.drawImage(cv, 0, 0, SIZE, SIZE);
     const url = out.toDataURL('image/webp', .92); urls.set(key, url); return url;
   }
-  function icon(name, tint) {
-    const url = picture(name, tint); if (!url) return null;
-    const e = document.createElement('span'), i = new Image(); e.className = 'ic three'; i.src = url; i.alt = ''; i.draggable = false;
-    i.style.cssText = 'display:block;width:100%;height:100%;object-fit:contain;pointer-events:none'; e.append(i); return e;
+  // drawing a button picture takes tens of milliseconds each, so the page is shown first and
+  // the pictures are filled in one at a time while the browser is idle (and kept for next visit)
+  const waiting = new Map();
+  let busy = false;
+  const store = k => 'xmas-ic1:' + k;
+  const kept = k => { try { return localStorage.getItem(store(k)) || ''; } catch { return ''; } };
+  const later = f => window.requestIdleCallback ? requestIdleCallback(f, { timeout: 400 }) : setTimeout(f, 40);
+  function pump() {
+    const next = waiting.entries().next().value; if (!next) { busy = false; return; }
+    const [key, job] = next; waiting.delete(key);
+    try {
+      const url = picture(job.name, job.tint);
+      if (url) {
+        try { localStorage.setItem(store(key), url); } catch {}
+        for (const i of new Set([...job.imgs, ...document.querySelectorAll('img[data-three="' + key + '"]')])) { i.src = url; i.style.visibility = ''; }
+      }
+    } catch {}
+    later(pump);
+  }
+  function icon(name, tint = DEFAULT[name]) {
+    if (G === undefined) G = setup(); if (!G || !build[name]) return null;
+    const key = name + tint, url = urls.get(key) || kept(key);
+    const e = document.createElement('span'), i = new Image(); e.className = 'ic three'; i.alt = ''; i.draggable = false; i.dataset.three = key;
+    i.style.cssText = 'display:block;width:100%;height:100%;object-fit:contain;pointer-events:none'; e.append(i);
+    if (url) { i.src = url; return e; }
+    i.style.visibility = 'hidden';
+    if (!waiting.has(key)) waiting.set(key, { name, tint, imgs: [] });
+    waiting.get(key).imgs.push(i);
+    if (!busy) { busy = true; addEventListener('DOMContentLoaded', () => setTimeout(() => later(pump), 120), { once: true }); if (document.readyState !== 'loading') later(pump); }
+    return e;
   }
   return { mesh, picture, icon, LOOK, DEFAULT, has: n => !!build[n] };
 })();

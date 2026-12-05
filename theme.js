@@ -84,6 +84,13 @@ body.tucked #dockTab{display:block}
     const c = Object.assign(document.createElement('div'), { id: 'cover', className: 'new', innerHTML: '<b>Christmas Together</b><i></i>' });
     speak.disabled = true; document.body.append(c); setTimeout(() => location.reload(), 260); };
   document.getElementById('liveBar').append(speak);
+  if (window.GFX) {
+    const g = Object.assign(document.createElement('button'), { type: 'button', id: 'gfxBtn', textContent: GFX.label() });
+    g.onclick = () => GFX.open(); document.getElementById('liveBar').append(g);
+    // first visit: offer the choice once, with the recommendation marked
+    // first visit: the sheet is already up (opened by the page itself); keep the keyboard from popping up behind it
+    if (!GFX.saved) addEventListener('load', () => { if (document.getElementById('gfxSheet')) document.activeElement?.blur(); });
+  }
   let timer;
   const rest = () => { clearTimeout(timer); timer = setTimeout(() => document.body.classList.add('tucked', 'tuckedL'), window.DOCK_IDLE ?? 180000); };
   const show = () => { document.body.classList.remove('tucked'); rest(); };
@@ -278,7 +285,7 @@ ${R} #closer .words b{display:block!important;font:600 clamp(.9rem,4.4vw,1.12rem
 ${R} #closer .words small{font:400 .72rem/1.3 Prompt,sans-serif;color:#5b4a4c!important;text-shadow:none}
 ${R} #closer>button{flex:none;width:3.5rem!important;height:3.5rem!important;min-width:0!important;min-height:0!important;margin:0!important;padding:0!important;border-radius:50%!important;border:2px solid #f6b9b4!important;background:radial-gradient(circle at 35% 30%,#e0545c,#a5121f 70%)!important;box-shadow:inset 0 -4px 8px rgba(70,0,0,.4),0 5px 12px rgba(120,10,20,.45)!important;font-size:0!important;color:#fff!important}
 ${R}:not([data-view=tree]) #closer,${R}:has(#p-compose:not([hidden]),#p-read:not([hidden])) #closer{display:none!important}
-${R} #closer>button::after{content:"+";font:300 2.3rem/1 system-ui,sans-serif}`;
+${R} #closer>button::after{content:"+";font:300 2.3rem/1 Prompt,sans-serif}`;
   document.head.append(css);
 
   const brand = $('brandTitle'); if (brand) brand.textContent = 'Christmas Together';
