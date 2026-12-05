@@ -569,7 +569,7 @@ ${R} #folkPage header:not(#z1){background:#fff8f2!important}
 @media (prefers-reduced-motion:reduce){#folkPage,#folkPage *{animation:none!important}}`;
   document.head.append(css);
   let timer;
-  const leave = () => { if (page.hidden) return; page.classList.add('leaving'); clearTimeout(timer); timer = setTimeout(() => { page.hidden = true; page.classList.remove('leaving'); }, 600); };
+  const leave = () => { if (page.hidden) return; page.classList.add('leaving'); clearTimeout(timer); timer = setTimeout(() => { page.hidden = true; page.classList.remove('leaving'); }, 500); };
   shut.onclick = leave; shut.setAttribute('aria-label', typeof LANG !== 'undefined' && LANG === 'th' ? 'ปิด' : 'Close');
   page.addEventListener('click', e => { if (e.target === page) leave(); });
   // pulling the sheet down from its top closes it too
@@ -681,19 +681,10 @@ ${R} #foldR:not(#z1){display:none!important}
   document.head.append(css);
 })();
 
-// tidy side buttons: one size, one line of text, icon above; no live blur (costly over the moving 3D)
+// no live blur: costly over the moving 3D (button sizes stay as the owner had them)
 (() => {
-  const css = document.createElement('style'), R = ':root:root:root:root:root body';
-  const b = `${R} nav.glass#nav0, ${R} nav.glass #links :is(a[href]:not([href="#me"]),#peopleTile):not(#z1):not(#z2):not(#z3), ${R} nav.glass #quick button:not(#z1):not(#z2):not(#z3)`;
-  const each = s => b.split(', ').slice(1).map(x => x + s).join(',');
-  css.textContent = `
-${each('')}{display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:1px!important;width:4.6rem!important;height:clamp(42px,6.8vh,54px)!important;min-height:0!important;max-height:none!important;padding:0 2px!important;border-radius:16px!important;font:500 .68rem/1.35 Prompt,sans-serif!important;white-space:nowrap!important;overflow:hidden!important;letter-spacing:0!important}
-${each('[hidden]')}{display:none!important}
-${each(' :is(svg,img,i,.ico3d)')}{width:20px!important;height:20px!important;flex:none!important;margin:0!important}
-${each(' span:not(.ico3d)')}{white-space:nowrap!important;line-height:1.35!important;margin:0!important}
-${R} nav.glass:not(#z1):not(#z2):not(#z3), ${R} nav.glass #quick:not(#z1):not(#z2):not(#z3){width:4.6rem!important}
-${R} nav.glass #links:not(#z1), ${R} nav.glass #quick:not(#z1){gap:4px!important}
-*,*::before,*::after{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}`;
+  const css = document.createElement('style');
+  css.textContent = '*,*::before,*::after{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}';
   document.head.append(css);
 })();
 
@@ -710,17 +701,17 @@ ${R}[data-view=tree] #foldR{display:grid!important}
 ${R}:has(#p-compose:not([hidden]),#p-read:not([hidden])) #foldR{display:none!important}
 ${R} #folkPage{animation:none!important;background:transparent!important}
 ${R} #folkPage::before{content:"";position:absolute;inset:0;background:rgba(14,6,12,.46);pointer-events:none;animation:folkDim .7s ease both}
-${R} #folkPage .wrap{position:relative;scale:none!important;translate:none!important;height:82vh!important;height:82dvh!important;max-height:none!important;min-height:0!important;animation:sheetRise .65s cubic-bezier(.35,.1,.4,1) both!important}
-@keyframes sheetRise{from{transform:translate3d(0,100%,0)}to{transform:translate3d(0,0,0)}}
+${R} #folkPage .wrap{position:relative;scale:none!important;translate:none!important;height:82vh!important;height:82dvh!important;max-height:none!important;min-height:0!important;transform:none!important;contain:none!important;will-change:auto!important;animation:sheetRise .55s cubic-bezier(.35,.1,.4,1) backwards!important}
+@keyframes sheetRise{from{bottom:-82vh;bottom:-82dvh}to{bottom:0}}
 ${R} #folkPage.leaving::before{animation:folkDim .6s ease reverse forwards}
-${R} #folkPage.leaving .wrap{animation:folkDown .6s cubic-bezier(.45,0,.55,1) forwards!important}
+${R} #folkPage.leaving .wrap{animation:sheetSink .5s cubic-bezier(.45,0,.55,1) forwards!important}
+@keyframes sheetSink{from{bottom:0}to{bottom:-82vh;bottom:-82dvh}}
 @media (prefers-reduced-motion:reduce){${R} :is(${both}){transition:none!important}${R} #folkPage::before,${R} #folkPage .wrap{animation:none!important}}`;
   // a slow computer can stall while the popup is first drawn, which swallowed the slide and made it jump in:
   // keep it waiting below the screen until frames flow again, then let it rise
   css.textContent += `
-${R} #folkPage .wrap{will-change:transform}
 ${R} #folkPage.waiting::before{animation:none!important;opacity:0}
-${R} #folkPage.waiting .wrap{animation:none!important;transform:translate3d(0,100%,0)!important;visibility:hidden}`;
+${R} #folkPage.waiting .wrap{animation:none!important;visibility:hidden}`;
   const page = document.getElementById('folkPage');
   if (page) new MutationObserver(() => {
     if (page.hidden) return page.classList.remove('waiting');
