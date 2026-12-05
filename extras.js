@@ -95,6 +95,26 @@ const Extras = (() => {
   const cleanPic = v => typeof v === 'string' && v.length <= PIC_MAX && /^data:image\/jpeg;base64,[A-Za-z0-9+/]+=*$/.test(v) ? v : '';
   let current = null;
 
+  // the giver's photo flies up out of the box; only transform and opacity move, so it stays smooth
+  const css = el('style', { textContent: `#photoPop{position:fixed;inset:0;z-index:2147482500;display:grid;place-content:center;justify-items:center;gap:14px;padding:20px;background:rgba(14,6,12,.82);cursor:pointer;animation:ppDim .35s ease both}
+#photoPop::before{content:"";position:absolute;left:50%;top:50%;width:150vmax;height:150vmax;margin:-75vmax;background:repeating-conic-gradient(rgba(255,222,140,.2) 0 8deg,transparent 8deg 20deg);-webkit-mask:radial-gradient(closest-side,#000 15%,transparent 70%);mask:radial-gradient(closest-side,#000 15%,transparent 70%);animation:ppSpin 24s linear infinite;pointer-events:none}
+#photoPop figure{position:relative;margin:0;padding:10px 10px 12px;background:#fff;border-radius:16px;box-shadow:0 0 0 3px #f0cd7d,0 20px 60px rgba(0,0,0,.6);text-align:center;color:#5a1a1a;font:600 1rem/1.5 Prompt,sans-serif;animation:ppOut .8s cubic-bezier(.2,.9,.25,1.25) .12s both}
+#photoPop img{display:block;width:min(86vw,520px,86vh);height:auto;border-radius:9px}
+#photoPop small{position:relative;color:#ffe7ab;font:500 .85rem Prompt,sans-serif}
+#photoPop.leaving{opacity:0;transition:opacity .25s;pointer-events:none}
+@keyframes ppDim{from{opacity:0}}@keyframes ppSpin{to{transform:rotate(360deg)}}
+@keyframes ppOut{from{opacity:0;transform:translate3d(0,35vh,0) scale(.08) rotate(-14deg)}}
+@media (prefers-reduced-motion:reduce){#photoPop::before,#photoPop figure{animation:none}}` });
+  document.head.append(css);
+  function popPhoto(src, from) {
+    document.getElementById('photoPop')?.remove();
+    const en = typeof LANG !== 'undefined' && LANG !== 'th';
+    const box = el('div', { id: 'photoPop', role: 'dialog', tabIndex: 0, ariaModal: 'true' }, el('figure', {}, el('img', { src, alt: en ? 'Photo from your giver' : 'รูปจากผู้ให้' }), el('figcaption', { textContent: (en ? '🎁 From ' : '🎁 จาก ') + (String(from || '').slice(0, 30) || (en ? 'a friend' : 'เพื่อน')) })), el('small', { textContent: en ? 'Tap to close' : 'แตะเพื่อปิด' }));
+    const shut = () => { box.classList.add('leaving'); setTimeout(() => box.remove(), 260); };
+    box.onclick = shut; box.onkeydown = e => { if (['Escape', 'Enter', ' '].includes(e.key)) shut(); };
+    document.body.append(box); box.focus();
+  }
+
   return {
     read: () => ({ pic: picture(), song: cleanSong(song) }),
     load(d) { saved = cleanPic(d?.pic); dirty = false; paper(); shown(!!saved); if (saved) { const img = new Image(); img.onload = () => { if (!dirty) g.drawImage(img, 0, 0, W, H); }; img.src = saved; }
@@ -102,11 +122,11 @@ const Extras = (() => {
     lock(on) { locked = on; file.disabled = link.disabled = on; },
     // what the receiver finds in the box
     show(d) { stop(); current = d; const out = [], pic = cleanPic(d.pic), tune = cleanSong(d.song);
-      if (pic) { const img = el('img', { className: 'card', src: pic, alt: 'การ์ดรูปภาพจากผู้ให้' }); img.onclick = () => img.classList.toggle('big'); out.push(img); }
+      if (pic) { const img = el('img', { className: 'card', src: pic, alt: 'การ์ดรูปภาพจากผู้ให้' }); img.onclick = () => popPhoto(pic, d.name); out.push(img); }
       if (tune?.k === 'link') out.push(anchor(tune.url));
       else if (tune) { const b = playButton('เล่นเพลงจากเพื่อน', tune); b.id = 'giftSong'; out.push(b); }
       return out; },
-    opened() { if (!current) return; celebrate(); const b = document.getElementById('giftSong'); if (b) play(current.song, b); },
+    opened() { if (!current) return; celebrate(); const photo = cleanPic(current.pic); if (photo) { const d = current; setTimeout(() => popPhoto(photo, d.name), 450); } const b = document.getElementById('giftSong'); if (b) play(current.song, b); },
     stop
   };
 })();

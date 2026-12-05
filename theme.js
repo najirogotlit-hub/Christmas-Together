@@ -725,3 +725,18 @@ ${R} #folkPage.waiting .wrap{animation:none!important;visibility:hidden}`;
   if (page) new MutationObserver(() => { if (page.hidden) delete page.dataset.open; }).observe(page, { attributes: true, attributeFilter: ['hidden'] });
   document.head.append(css);
 })();
+
+// the right-hand column: one even gap all the way down, with the fold arrow centred under it
+(() => {
+  const css = document.createElement('style'); css.id = 'evenColumn';
+  const R = ':root'.repeat(32) + ' body';
+  css.textContent = `${R} nav.glass:not(#z1){gap:6px!important}
+${R} nav.glass :is(#links,#quick):not(#z1){gap:6px!important;margin:0!important}`;
+  document.head.append(css);
+  const nav = document.querySelector('nav.glass'), fold = document.getElementById('foldR');
+  if (!nav || !fold) return;
+  // layout offsets ignore the slide-away transform, so the arrow stays put while the column is tucked
+  const place = () => { if (!nav.offsetWidth) return; const right = innerWidth - nav.offsetLeft - nav.offsetWidth;
+    fold.style.setProperty('right', right + (nav.offsetWidth - 34) / 2 + 'px', 'important'); };
+  new ResizeObserver(place).observe(nav); addEventListener('resize', place); addEventListener('hashchange', () => requestAnimationFrame(place)); place();
+})();
