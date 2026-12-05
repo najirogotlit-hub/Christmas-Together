@@ -710,7 +710,8 @@ ${R}[data-view=tree] #foldR{display:grid!important}
 ${R}:has(#p-compose:not([hidden]),#p-read:not([hidden])) #foldR{display:none!important}
 ${R} #folkPage{animation:none!important;background:transparent!important}
 ${R} #folkPage::before{content:"";position:absolute;inset:0;background:rgba(14,6,12,.46);pointer-events:none;animation:folkDim .7s ease both}
-${R} #folkPage .wrap{position:relative;scale:none!important;translate:none!important;height:82vh!important;height:82dvh!important;max-height:none!important;min-height:0!important;animation:folkUp .75s cubic-bezier(.45,0,.2,1) backwards!important}
+${R} #folkPage .wrap{position:relative;scale:none!important;translate:none!important;height:82vh!important;height:82dvh!important;max-height:none!important;min-height:0!important;animation:sheetRise .65s cubic-bezier(.35,.1,.4,1) both!important}
+@keyframes sheetRise{from{transform:translate3d(0,100%,0)}to{transform:translate3d(0,0,0)}}
 ${R} #folkPage.leaving::before{animation:folkDim .6s ease reverse forwards}
 ${R} #folkPage.leaving .wrap{animation:folkDown .6s cubic-bezier(.45,0,.55,1) forwards!important}
 @media (prefers-reduced-motion:reduce){${R} :is(${both}){transition:none!important}${R} #folkPage::before,${R} #folkPage .wrap{animation:none!important}}`;
